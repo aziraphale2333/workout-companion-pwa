@@ -4,13 +4,11 @@
   const DATA = window.WORKOUT_DATA;
   const STORAGE_KEY = 'fp_workout_state_v2';
   const SYNC_CFG_KEY = 'fp_gist_sync_cfg_v1';
-  const PREFS_KEY = 'fp_audio_prefs_v1';
   const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
 
   // --- App State ---
   let state = loadState();
   let syncCfg = loadSyncCfg();
-  let prefs = loadPrefs();
   let currentView = 'today'; // 'today' | 'plan' | 'progress'
   let currentDayIndex = new Date().getDay();
   let currentPhase = 'all'; // 'all' | 'warmup' | 'lift' | 'cardio'
@@ -40,10 +38,12 @@
   let loadedVideos = [];
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-  // Wake Lock & Audio
+  // Wake Lock & Music-Safe Short WAV Chime (zero AudioContext)
   let wakeLock = null;
-  let audioCtx = null;
-  let audioCloseTimer = null;
+  let chimeAudio = null;
+  let chimeBlobUrl = null;
+  let silentBlobUrl = null;
+  let chimeUnlocked = false;
   let toastTimeout = null;
   let autoSyncTimer = null;
   let mediaCacheStatus = { cached: 0, total: getAllUniqueVideos().length, caching: false };
@@ -100,36 +100,6 @@
       localStorage.setItem(SYNC_CFG_KEY, JSON.stringify(syncCfg));
     } catch (_) {}
     updateHeaderSyncUI();
-  }
-
-  function loadPrefs() {
-    try {
-      const raw = localStorage.getItem(PREFS_KEY);
-      if (raw) {
-        return { timerChime: false, autoPlayVideos: true, ...JSON.parse(raw) };
-      }
-    } catch (_) {}
-    return { timerChime: false, autoPlayVideos: true };
-  }
-
-  function savePrefs() {
-    try {
-      localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
-    } catch (_) {}
-    syncAudioPrefUI();
-  }
-
-  function syncAudioPrefUI() {
-    const sheetBtn = document.getElementById('btn-sheet-chime-toggle');
-    if (sheetBtn) {
-      sheetBtn.setAttribute('aria-pressed', String(prefs.timerChime));
-      sheetBtn.classList.toggle('active', prefs.timerChime);
-      sheetBtn.textContent = prefs.timerChime ? '🔔 提示音已开（可能暂停音乐）' : '🔇 护音乐静音模式（仅震动+弹窗）';
-    }
-    const chimeSwitch = document.getElementById('pref-timer-chime');
-    if (chimeSwitch) chimeSwitch.checked = prefs.timerChime;
-    const autoPlaySwitch = document.getElementById('pref-autoplay-videos');
-    if (autoPlaySwitch) autoPlaySwitch.checked = prefs.autoPlayVideos;
   }
 
   function getWeight(exId, fallback) {
@@ -247,7 +217,10 @@
     return [...new Set(list)];
   }
 
-  // --- Audio Session, Optional Chime & Haptics (Music-Safe) ---
+  // --- Music-Safe Audio Session, Short WAV Chime & Haptics ---
+  // Uses navigator.audioSession = 'ambient' (iOS mixes with background music)
+  // and a 0.6s <audio> PCM WAV (< 5s Chromium audio-focus threshold, never pauses Android music)
+  // instead of a persistent Web Audio AudioContext.
   function enforceAmbientAudioSession() {
     try {
       if ('audioSession' in navigator && navigator.audioSession) {
@@ -258,63 +231,134 @@
     } catch (_) {}
   }
 
-  function closeAudioContext() {
-    clearTimeout(audioCloseTimer);
-    audioCloseTimer = null;
-    if (!audioCtx) return;
-    const ctx = audioCtx;
-    audioCtx = null;
+  function encodeWavBlobUrl(samples, sampleRate) {
+    const dataSize = samples.length * 2;
+    const buf = new ArrayBuffer(44 + dataSize);
+    const view = new DataView(buf);
+    const writeStr = (off, str) => {
+      for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i));
+    };
+    writeStr(0, 'RIFF');
+    view.setUint32(4, 36 + dataSize, true);
+    writeStr(8, 'WAVE');
+    writeStr(12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true); // PCM
+    view.setUint16(22, 1, true); // Mono
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeStr(36, 'data');
+    view.setUint32(40, dataSize, true);
+    for (let i = 0; i < samples.length; i++) {
+      const s = Math.max(-1, Math.min(1, samples[i]));
+      view.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+    }
+    return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+  }
+
+  function getSilentBlobUrl() {
+    if (!silentBlobUrl) {
+      const sampleRate = 22050;
+      const samples = new Float32Array(Math.floor(sampleRate * 0.03)); // 30ms pure silence
+      silentBlobUrl = encodeWavBlobUrl(samples, sampleRate);
+    }
+    return silentBlobUrl;
+  }
+
+  function getChimeBlobUrl() {
+    if (!chimeBlobUrl) {
+      const sampleRate = 22050;
+      const durationSec = 0.6; // < 5s Chromium threshold so Android never steals AudioFocus
+      const total = Math.floor(sampleRate * durationSec);
+      const samples = new Float32Array(total);
+      const notes = [
+        { freq: 587.33, start: 0.0, dur: 0.44 }, // D5
+        { freq: 880.0, start: 0.14, dur: 0.45 } // A5
+      ];
+      for (const n of notes) {
+        const startIdx = Math.floor(n.start * sampleRate);
+        const len = Math.floor(n.dur * sampleRate);
+        const attack = Math.floor(0.015 * sampleRate);
+        for (let i = 0; i < len && startIdx + i < total; i++) {
+          const t = i / sampleRate;
+          const env = i < attack ? i / attack : Math.exp(-7.5 * ((i - attack) / sampleRate));
+          samples[startIdx + i] += Math.sin(2 * Math.PI * n.freq * t) * 0.28 * env;
+        }
+      }
+      chimeBlobUrl = encodeWavBlobUrl(samples, sampleRate);
+    }
+    return chimeBlobUrl;
+  }
+
+  function ensureChimeElement() {
+    if (!chimeAudio) {
+      chimeAudio = new Audio();
+      chimeAudio.preload = 'auto';
+      chimeAudio.playsInline = true;
+      chimeAudio.volume = 0.75;
+      if ('disableRemotePlayback' in chimeAudio) {
+        chimeAudio.disableRemotePlayback = true;
+      }
+    }
+    return chimeAudio;
+  }
+
+  function unlockChimeAudio() {
     try {
-      if (ctx.state !== 'closed') {
-        ctx.close().catch(() => {});
+      enforceAmbientAudioSession();
+      const el = ensureChimeElement();
+      if (chimeUnlocked) {
+        if (el.src !== getChimeBlobUrl()) {
+          el.src = getChimeBlobUrl();
+        }
+        return;
+      }
+      // Play a 30ms silent WAV synchronously inside the user tap so iOS Safari blesses
+      // this <audio> node for delayed setInterval playback without holding an AudioContext.
+      el.src = getSilentBlobUrl();
+      el.muted = false;
+      const p = el.play();
+      if (p && typeof p.then === 'function') {
+        p.then(() => {
+          el.pause();
+          el.currentTime = 0;
+          el.src = getChimeBlobUrl();
+          el.load();
+          chimeUnlocked = true;
+        }).catch(() => {});
       }
     } catch (_) {}
+  }
+
+  function stopChimeAudio() {
+    if (chimeAudio && !chimeAudio.paused) {
+      try {
+        chimeAudio.pause();
+        chimeAudio.currentTime = 0;
+      } catch (_) {}
+    }
   }
 
   function playCompletionChime() {
     if (navigator.vibrate) {
       navigator.vibrate([80, 60, 120]);
     }
-    // By default timerChime is OFF so Web Audio API is never initialized and never steals OS audio focus from music apps.
-    if (!prefs.timerChime) return;
     try {
       enforceAmbientAudioSession();
-      closeAudioContext();
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return;
-      const ctx = new Ctx();
-      audioCtx = ctx;
-      const playNotes = () => {
-        if (audioCtx !== ctx || ctx.state === 'closed') return;
-        const now = ctx.currentTime;
-        const freqs = [587.33, 880]; // Pleasant D5 -> A5 Apple-like chime
-        freqs.forEach((f, idx) => {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(f, now + idx * 0.14);
-          gain.gain.setValueAtTime(0.001, now + idx * 0.14);
-          gain.gain.exponentialRampToValueAtTime(0.18, now + idx * 0.14 + 0.02);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.14 + 0.42);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(now + idx * 0.14);
-          osc.stop(now + idx * 0.14 + 0.45);
-        });
-        // Immediately tear down AudioContext after the brief chime so returning from a music app never reclaims audio focus
-        clearTimeout(audioCloseTimer);
-        audioCloseTimer = setTimeout(() => {
-          if (audioCtx === ctx) closeAudioContext();
-        }, 700);
-      };
-      if (ctx.state === 'suspended') {
-        ctx.resume().then(playNotes).catch(() => closeAudioContext());
-      } else {
-        playNotes();
+      const el = ensureChimeElement();
+      const url = getChimeBlobUrl();
+      if (el.src !== url) {
+        el.src = url;
       }
-    } catch (_) {
-      closeAudioContext();
-    }
+      el.muted = false;
+      el.currentTime = 0;
+      const p = el.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => {});
+      }
+    } catch (_) {}
   }
 
   function hapticTap() {
@@ -365,6 +409,7 @@
 
   // --- Floating Dynamic Island Timer ---
   function startTimer(seconds, label) {
+    unlockChimeAudio();
     clearInterval(timerInterval);
     timerTotalSec = Math.max(1, seconds);
     timerRemainSec = timerTotalSec;
@@ -566,7 +611,7 @@
       v.load();
     }
 
-    if (autoPlay && prefs.autoPlayVideos && !prefersReducedMotion.matches && v.dataset.userPaused !== '1') {
+    if (autoPlay && !prefersReducedMotion.matches && v.dataset.userPaused !== '1') {
       pauseAllVideos(v);
       configureSilentVideo(v);
       v.play().catch(() => syncPlayToggleLabel(v));
@@ -1089,31 +1134,6 @@
           </div>
         </article>
 
-        <!-- Music-Safe Playback & Audio Preferences -->
-        <article class="panel-card">
-          <h2 class="panel-title">
-            <span>🎧 护音乐与视频播放设置</span>
-            <span style="font-size:11px;color:var(--volt);font-weight:700">防切歌保护</span>
-          </h2>
-          <p class="panel-desc">已禁用常驻 Web Audio 音频通道并声明 <code>ambient</code> 混音会话，避免切换音乐 APP 时被打断。</p>
-          <div class="pref-list">
-            <label class="pref-row" for="pref-timer-chime">
-              <div class="pref-copy">
-                <div class="pref-title">计时结束播放提示音</div>
-                <div class="pref-sub">默认关闭（仅震动+弹窗），彻底杜绝抢占音乐焦点</div>
-              </div>
-              <input type="checkbox" id="pref-timer-chime" class="pref-switch" ${prefs.timerChime ? 'checked' : ''}>
-            </label>
-            <label class="pref-row" for="pref-autoplay-videos">
-              <div class="pref-copy">
-                <div class="pref-title">动作演示视频自动循环</div>
-                <div class="pref-sub">所有切片均无音轨；关闭后可改为手动点击播放</div>
-              </div>
-              <input type="checkbox" id="pref-autoplay-videos" class="pref-switch" ${prefs.autoPlayVideos ? 'checked' : ''}>
-            </label>
-          </div>
-        </article>
-
         <!-- L4-L5 Gym Machine Traffic Light Guide -->
         <article class="panel-card">
           <h2 class="panel-title"><span>🛡️ 护腰与血压安全铁律</span></h2>
@@ -1361,7 +1381,7 @@
       return;
     }
 
-    const shouldAutoPlay = prefs.autoPlayVideos && !prefersReducedMotion.matches && !guidedUserPaused;
+    const shouldAutoPlay = !prefersReducedMotion.matches && !guidedUserPaused;
     body.innerHTML = `
       <div class="guided-video-wrap">
         <video class="demo-video" data-src="${videoSrc}" src="${videoSrc}" width="640" height="360" muted loop playsinline webkit-playsinline disablepictureinpicture disableremoteplayback ${shouldAutoPlay ? 'autoplay' : ''}></video>
@@ -1706,19 +1726,8 @@
 
     // Header actions
     document.getElementById('btn-quick-timer').addEventListener('click', () => {
-      syncAudioPrefUI();
       document.getElementById('timer-sheet').showModal();
     });
-
-    const sheetChimeBtn = document.getElementById('btn-sheet-chime-toggle');
-    if (sheetChimeBtn) {
-      sheetChimeBtn.addEventListener('click', () => {
-        prefs.timerChime = !prefs.timerChime;
-        if (!prefs.timerChime) closeAudioContext();
-        savePrefs();
-        showToast(prefs.timerChime ? '已开启计时提示音（部分机型可能暂停音乐）' : '已开启护音乐静音模式（仅震动+弹窗）');
-      });
-    }
 
     document.getElementById('btn-header-sync').addEventListener('click', () => {
       if (syncCfg.token && syncCfg.gistId) {
@@ -2009,25 +2018,6 @@
       }
     });
 
-    // Audio & playback preference switches (Progress view)
-    document.addEventListener('change', (e) => {
-      if (e.target.id === 'pref-timer-chime') {
-        prefs.timerChime = e.target.checked;
-        if (!prefs.timerChime) closeAudioContext();
-        savePrefs();
-        showToast(prefs.timerChime ? '已开启计时提示音' : '已开启护音乐静音模式');
-      } else if (e.target.id === 'pref-autoplay-videos') {
-        prefs.autoPlayVideos = e.target.checked;
-        savePrefs();
-        if (!prefs.autoPlayVideos) {
-          pauseAllVideos(null);
-          showToast('已关闭视频自动循环，改为点击播放');
-        } else {
-          showToast('已开启静音演示视频自动循环');
-        }
-      }
-    });
-
     // Respect live changes to prefers-reduced-motion
     if (prefersReducedMotion.addEventListener) {
       prefersReducedMotion.addEventListener('change', (ev) => {
@@ -2035,11 +2025,11 @@
       });
     }
 
-    // Re-acquire Wake Lock, keep audio session ambient, and tear down any AudioContext on visibility change
+    // Re-acquire Wake Lock, keep audio session ambient, and pause media on visibility change
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         pauseAllVideos(null);
-        closeAudioContext();
+        stopChimeAudio();
       } else {
         enforceAmbientAudioSession();
         if (timerInterval || document.getElementById('guided-dialog').open) {
@@ -2053,7 +2043,6 @@
   enforceAmbientAudioSession();
   installDialogLightDismissFallback();
   bindEvents();
-  syncAudioPrefUI();
   updateHeaderSyncUI();
   registerServiceWorker();
   switchView('today');
