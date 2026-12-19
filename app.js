@@ -999,7 +999,7 @@
             <span>健身房离线视频缓存</span>
             <span class="tabular" id="cache-count-label" style="font-size:12px;color:var(--volt)">${mediaCacheStatus.cached} / ${mediaCacheStatus.total}</span>
           </h2>
-          <p class="panel-desc">将全部 25 个动作演示视频（约 26 MB）缓存至本机 PWA，地下室健身房无信号也能秒开流畅循环。</p>
+          <p class="panel-desc">将全部 ${mediaCacheStatus.total} 个动作演示视频（约 25 MB）缓存至本机 PWA，地下室健身房无信号也能秒开流畅循环。</p>
           <div class="cache-bar-track"><div class="cache-bar-fill" id="cache-bar-fill" style="width:${cachePct}%"></div></div>
           <div class="btn-row">
             <button type="button" class="btn-pill volt" id="btn-precache-videos" data-action="precache-videos" ${mediaCacheStatus.caching ? 'disabled' : ''}>
@@ -1258,8 +1258,18 @@
     `;
 
     const v = body.querySelector('video');
-    if (v && !prefersReducedMotion.matches) {
-      v.play().catch(() => syncPlayToggleLabel(v));
+    if (v) {
+      v.muted = true;
+      v.defaultMuted = true;
+      v.playsInline = true;
+      v.addEventListener('playing', () => syncPlayToggleLabel(v));
+      v.addEventListener('pause', () => syncPlayToggleLabel(v));
+      if (!prefersReducedMotion.matches) {
+        const playPromise = v.play();
+        if (playPromise && typeof playPromise.then === 'function') {
+          playPromise.then(() => syncPlayToggleLabel(v)).catch(() => syncPlayToggleLabel(v));
+        }
+      }
     }
   }
 
@@ -1437,7 +1447,7 @@
           } else if (msg.type === 'CACHE_COMPLETE') {
             mediaCacheStatus = { cached: msg.total, total: msg.total, caching: false };
             updateCacheUI();
-            showToast('✓ 全部 25 个动作视频已离线缓存完成！');
+            showToast(`✓ 全部 ${msg.total} 个动作视频已离线缓存完成！`);
           }
         });
         queryMediaCacheStatus();

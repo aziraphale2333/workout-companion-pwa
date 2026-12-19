@@ -179,8 +179,8 @@ window.WORKOUT_DATA = {
       caloriesEst: '350 千卡',
       muscles: ['背阔肌', '菱形肌', '肱二头肌'],
       theme: 'pull',
-      focus: '100% 垂直下拉 + 胸托支撑划船，让腰椎在练背全程零受压！',
-      routeNote: '跑步机 → 龙门架热身 → 高位下拉 → 胸托/35°凳划船 → 面拉 → 牧师弯举机 → 椭圆机',
+      focus: '100% 垂直下拉 + 扶柱单臂划船，全程零弯腰搬片、腰椎零受压！',
+      routeNote: '跑步机 → 龙门架热身 → 高位下拉 → 龙门架扶柱单臂划船 → 面拉 → 牧师弯举机 → 椭圆机',
       exercises: [
         {
           id: 'd2-e1',
@@ -199,18 +199,18 @@ window.WORKOUT_DATA = {
         },
         {
           id: 'd2-e2',
-          name: '俯身胸部支撑划船',
-          en: 'Chest-Supported / 35° Incline DB Row',
-          target: '中背厚度 · 菱形肌',
+          name: '龙门架单臂扶柱划船',
+          en: 'Precor Dual Adjustable Pulley · Supported Row',
+          target: '中背厚度 · 背阔肌 · 菱形肌',
           sets: 4,
-          reps: '10–12 次',
+          reps: '10–12 次/侧',
           restSec: 90,
-          defaultWeight: 25,
-          video: 'videos/d2-e2.mp4',
-          ytUrl: 'https://www.youtube.com/watch?v=sYSnhbM6JpI',
-          setup: '若有带胸垫划船机直接胸口顶垫；若无，直接将哑铃区可调凳调至 35°，胸口趴死在凳面上做俯身哑铃划船。',
-          exec: '呼气先收拢肩胛骨，再带动手肘向后拉到底停顿 1 秒，吸气控制慢放，腰椎受力为 0。',
-          safe: '【避雷】绝不用无胸垫的 Precor Low Row 低位划船，更绝不碰 TKO 风阻划船机！'
+          defaultWeight: 17.5,
+          video: 'videos/d2-cable-row.mp4',
+          ytUrl: 'https://www.youtube.com/watch?v=pBbbR6ypIEs',
+          setup: '在双滑轮龙门架将滑轮调至低位或胸腹高度、装单手握把；双脚前后弓步踩稳，空闲手死死顶住龙门架立柱分担负荷（备选：35° 上斜凳俯身哑铃划船）。',
+          exec: '保持脊柱如钢板般平直，呼气先收拢单侧肩胛骨，再将手肘向髋侧后方拉到底停 1 秒，吸气控制慢放。',
+          safe: '【避雷】空闲手务必撑实立柱锁死躯干，绝不借力扭腰；勿用无胸垫 Precor Low Row 或 TKO 风阻划船机！'
         },
         {
           id: 'd2-e3',
@@ -451,8 +451,8 @@ window.WORKOUT_DATA = {
       caloriesEst: '370 千卡',
       muscles: ['胸肌', '上背', '三角肌', '手臂'],
       theme: 'sculpt',
-      focus: '中次数充血塑形，拉高周末代谢，全套器械+斜凳支撑零腰压。',
-      routeNote: '跑步机 → 龙门架热身 → 平板哑铃卧推 → 35° 凳宽握划船 → 蝴蝶夹胸 → 80° 坐姿侧平举 → 手臂超级组 → 有氧',
+      focus: '中次数充血塑形，拉高周末代谢；蝴蝶机反向飞鸟 + 夹胸原地转身无缝连做！',
+      routeNote: '跑步机 → 龙门架热身 → 平板哑铃卧推 → 蝴蝶机反向飞鸟 + 夹胸 → 80° 侧平举 → 手臂超级组 → 有氧',
       exercises: [
         {
           id: 'd4-e1',
@@ -471,18 +471,18 @@ window.WORKOUT_DATA = {
         },
         {
           id: 'd4-e2',
-          name: '胸部支撑宽握划船',
-          en: 'Chest-Supported / 35° Incline Wide DB Row',
-          target: '上背厚度 · 斜方肌中下束',
+          name: '蝴蝶机反向飞鸟（上背夹背）',
+          en: 'Precor Rear Delt / Pec Fly · Upper Back Focus',
+          target: '上背厚度 · 斜方肌中下束 · 肩后束',
           sets: 4,
-          reps: '12 次',
-          restSec: 90,
-          defaultWeight: 22.5,
-          video: 'videos/d4-e2.mp4',
-          ytUrl: 'https://www.youtube.com/watch?v=QizhBX4fCXQ',
-          setup: '有胸垫划船机直接胸顶垫；若无，直接把可调凳调至 35°，胸口贴凳面做宽握哑铃划船。',
-          exec: '手肘外展 45°–60°，呼气向后拉动挤压上背 1 秒，吸气慢放还原。',
-          safe: '【避雷】绝不用无胸垫 Precor Low Row，胸托支撑才 100% 零腰压。'
+          reps: '12–15 次',
+          restSec: 60,
+          defaultWeight: 20,
+          video: 'videos/d3-e4.mp4',
+          ytUrl: 'https://www.youtube.com/watch?v=v0rJuhEa59c',
+          setup: '面对 Precor Rear Delt / Pec Fly 坐下，胸口死死贴紧靠垫，双手握水平把手（做完直接原地转身调把手接下一项蝴蝶机夹胸！）。',
+          exec: '手肘微屈固定，呼气有意识地先向脊柱中间夹紧肩胛骨，再向后展臂挤压上背 1 秒，吸气 2 秒慢放。',
+          safe: '胸口全程贴死靠垫，100% 零腰压，严禁借力挺腰后仰甩重量。'
         },
         {
           id: 'd4-e3',

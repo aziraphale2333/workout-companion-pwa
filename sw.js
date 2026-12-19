@@ -1,5 +1,5 @@
-const SHELL_CACHE = 'fitness-plus-shell-v1';
-const MEDIA_CACHE = 'fitness-plus-media-v1';
+const SHELL_CACHE = 'fitness-plus-shell-v2';
+const MEDIA_CACHE = 'fitness-plus-media-v2';
 
 const SHELL_ASSETS = [
   './',
