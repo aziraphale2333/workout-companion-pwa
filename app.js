@@ -4,11 +4,13 @@
   const DATA = window.WORKOUT_DATA;
   const STORAGE_KEY = 'fp_workout_state_v2';
   const SYNC_CFG_KEY = 'fp_gist_sync_cfg_v1';
+  const PREFS_KEY = 'fp_audio_prefs_v1';
   const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
 
   // --- App State ---
   let state = loadState();
   let syncCfg = loadSyncCfg();
+  let prefs = loadPrefs();
   let currentView = 'today'; // 'today' | 'plan' | 'progress'
   let currentDayIndex = new Date().getDay();
   let currentPhase = 'all'; // 'all' | 'warmup' | 'lift' | 'cardio'
@@ -24,6 +26,7 @@
   let guidedItems = [];
   let guidedIndex = 0;
   let guidedCueTab = 'exec'; // 'setup' | 'exec' | 'safe'
+  let guidedUserPaused = false;
   let guidedClockInterval = null;
   let guidedStartMs = 0;
 
@@ -40,6 +43,7 @@
   // Wake Lock & Audio
   let wakeLock = null;
   let audioCtx = null;
+  let audioCloseTimer = null;
   let toastTimeout = null;
   let autoSyncTimer = null;
   let mediaCacheStatus = { cached: 0, total: getAllUniqueVideos().length, caching: false };
@@ -96,6 +100,36 @@
       localStorage.setItem(SYNC_CFG_KEY, JSON.stringify(syncCfg));
     } catch (_) {}
     updateHeaderSyncUI();
+  }
+
+  function loadPrefs() {
+    try {
+      const raw = localStorage.getItem(PREFS_KEY);
+      if (raw) {
+        return { timerChime: false, autoPlayVideos: true, ...JSON.parse(raw) };
+      }
+    } catch (_) {}
+    return { timerChime: false, autoPlayVideos: true };
+  }
+
+  function savePrefs() {
+    try {
+      localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+    } catch (_) {}
+    syncAudioPrefUI();
+  }
+
+  function syncAudioPrefUI() {
+    const sheetBtn = document.getElementById('btn-sheet-chime-toggle');
+    if (sheetBtn) {
+      sheetBtn.setAttribute('aria-pressed', String(prefs.timerChime));
+      sheetBtn.classList.toggle('active', prefs.timerChime);
+      sheetBtn.textContent = prefs.timerChime ? '🔔 提示音已开（可能暂停音乐）' : '🔇 护音乐静音模式（仅震动+弹窗）';
+    }
+    const chimeSwitch = document.getElementById('pref-timer-chime');
+    if (chimeSwitch) chimeSwitch.checked = prefs.timerChime;
+    const autoPlaySwitch = document.getElementById('pref-autoplay-videos');
+    if (autoPlaySwitch) autoPlaySwitch.checked = prefs.autoPlayVideos;
   }
 
   function getWeight(exId, fallback) {
@@ -213,41 +247,73 @@
     return [...new Set(list)];
   }
 
-  // --- Audio Chime & Haptics ---
-  function unlockAudio() {
+  // --- Audio Session, Optional Chime & Haptics (Music-Safe) ---
+  function enforceAmbientAudioSession() {
     try {
-      if (!audioCtx) {
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (Ctx) audioCtx = new Ctx();
+      if ('audioSession' in navigator && navigator.audioSession) {
+        if (navigator.audioSession.type !== 'ambient') {
+          navigator.audioSession.type = 'ambient';
+        }
       }
-      if (audioCtx && audioCtx.state === 'suspended') {
-        audioCtx.resume().catch(() => {});
+    } catch (_) {}
+  }
+
+  function closeAudioContext() {
+    clearTimeout(audioCloseTimer);
+    audioCloseTimer = null;
+    if (!audioCtx) return;
+    const ctx = audioCtx;
+    audioCtx = null;
+    try {
+      if (ctx.state !== 'closed') {
+        ctx.close().catch(() => {});
       }
     } catch (_) {}
   }
 
   function playCompletionChime() {
-    try {
-      unlockAudio();
-      if (!audioCtx) return;
-      const now = audioCtx.currentTime;
-      const freqs = [587.33, 880]; // Pleasant D5 -> A5 Apple-like chime
-      freqs.forEach((f, idx) => {
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(f, now + idx * 0.14);
-        gain.gain.setValueAtTime(0.001, now + idx * 0.14);
-        gain.gain.exponentialRampToValueAtTime(0.18, now + idx * 0.14 + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.14 + 0.42);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start(now + idx * 0.14);
-        osc.stop(now + idx * 0.14 + 0.45);
-      });
-    } catch (_) {}
     if (navigator.vibrate) {
       navigator.vibrate([80, 60, 120]);
+    }
+    // By default timerChime is OFF so Web Audio API is never initialized and never steals OS audio focus from music apps.
+    if (!prefs.timerChime) return;
+    try {
+      enforceAmbientAudioSession();
+      closeAudioContext();
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      const ctx = new Ctx();
+      audioCtx = ctx;
+      const playNotes = () => {
+        if (audioCtx !== ctx || ctx.state === 'closed') return;
+        const now = ctx.currentTime;
+        const freqs = [587.33, 880]; // Pleasant D5 -> A5 Apple-like chime
+        freqs.forEach((f, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, now + idx * 0.14);
+          gain.gain.setValueAtTime(0.001, now + idx * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.18, now + idx * 0.14 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.14 + 0.42);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + idx * 0.14);
+          osc.stop(now + idx * 0.14 + 0.45);
+        });
+        // Immediately tear down AudioContext after the brief chime so returning from a music app never reclaims audio focus
+        clearTimeout(audioCloseTimer);
+        audioCloseTimer = setTimeout(() => {
+          if (audioCtx === ctx) closeAudioContext();
+        }, 700);
+      };
+      if (ctx.state === 'suspended') {
+        ctx.resume().then(playNotes).catch(() => closeAudioContext());
+      } else {
+        playNotes();
+      }
+    } catch (_) {
+      closeAudioContext();
     }
   }
 
@@ -299,7 +365,6 @@
 
   // --- Floating Dynamic Island Timer ---
   function startTimer(seconds, label) {
-    unlockAudio();
     clearInterval(timerInterval);
     timerTotalSec = Math.max(1, seconds);
     timerRemainSec = timerTotalSec;
@@ -417,6 +482,18 @@
   }
 
   // --- Video Lifecycle Management ---
+  function configureSilentVideo(v) {
+    if (!v) return;
+    v.muted = true;
+    v.defaultMuted = true;
+    v.volume = 0;
+    v.playsInline = true;
+    v.disablePictureInPicture = true;
+    if ('disableRemotePlayback' in v) {
+      v.disableRemotePlayback = true;
+    }
+  }
+
   function pauseAllVideos(except) {
     document.querySelectorAll('video.demo-video').forEach((v) => {
       if (v !== except && !v.paused) {
@@ -463,6 +540,8 @@
   function attachVideo(v, autoPlay) {
     if (!v || !v.dataset.src) return;
     const src = v.dataset.src;
+    enforceAmbientAudioSession();
+    configureSilentVideo(v);
     if (!v.dataset.wired) {
       v.dataset.wired = '1';
       v.addEventListener('playing', () => {
@@ -487,8 +566,9 @@
       v.load();
     }
 
-    if (autoPlay && !prefersReducedMotion.matches && v.dataset.userPaused !== '1') {
+    if (autoPlay && prefs.autoPlayVideos && !prefersReducedMotion.matches && v.dataset.userPaused !== '1') {
       pauseAllVideos(v);
+      configureSilentVideo(v);
       v.play().catch(() => syncPlayToggleLabel(v));
     }
   }
@@ -613,7 +693,7 @@
   function renderMediaStage(videoSrc, badgeClass, badgeNum, badgeLabel, ytUrl, ytUrl2, focusStepIndex, customVideoId) {
     return `
       <div class="media-stage">
-        <video ${customVideoId ? `id="${customVideoId}"` : ''} class="demo-video" data-src="${videoSrc}" muted loop playsinline preload="none"></video>
+        <video ${customVideoId ? `id="${customVideoId}"` : ''} class="demo-video" data-src="${videoSrc}" width="640" height="360" loading="lazy" muted loop playsinline webkit-playsinline disablepictureinpicture disableremoteplayback preload="none"></video>
         <div class="media-scrim-top"></div>
         <div class="media-scrim-bottom"></div>
         <div class="media-overlay-top">
@@ -1009,6 +1089,31 @@
           </div>
         </article>
 
+        <!-- Music-Safe Playback & Audio Preferences -->
+        <article class="panel-card">
+          <h2 class="panel-title">
+            <span>🎧 护音乐与视频播放设置</span>
+            <span style="font-size:11px;color:var(--volt);font-weight:700">防切歌保护</span>
+          </h2>
+          <p class="panel-desc">已禁用常驻 Web Audio 音频通道并声明 <code>ambient</code> 混音会话，避免切换音乐 APP 时被打断。</p>
+          <div class="pref-list">
+            <label class="pref-row" for="pref-timer-chime">
+              <div class="pref-copy">
+                <div class="pref-title">计时结束播放提示音</div>
+                <div class="pref-sub">默认关闭（仅震动+弹窗），彻底杜绝抢占音乐焦点</div>
+              </div>
+              <input type="checkbox" id="pref-timer-chime" class="pref-switch" ${prefs.timerChime ? 'checked' : ''}>
+            </label>
+            <label class="pref-row" for="pref-autoplay-videos">
+              <div class="pref-copy">
+                <div class="pref-title">动作演示视频自动循环</div>
+                <div class="pref-sub">所有切片均无音轨；关闭后可改为手动点击播放</div>
+              </div>
+              <input type="checkbox" id="pref-autoplay-videos" class="pref-switch" ${prefs.autoPlayVideos ? 'checked' : ''}>
+            </label>
+          </div>
+        </article>
+
         <!-- L4-L5 Gym Machine Traffic Light Guide -->
         <article class="panel-card">
           <h2 class="panel-title"><span>🛡️ 护腰与血压安全铁律</span></h2>
@@ -1076,13 +1181,14 @@
   }
 
   function openGuidedSession(startAtIdx = null) {
-    unlockAudio();
+    enforceAmbientAudioSession();
     const day = getDayByIndex(currentDayIndex);
     if (day.type !== 'training') return;
 
     guidedItems = buildGuidedPlaylist(currentDayIndex);
     guidedIndex = startAtIdx !== null ? Math.max(0, Math.min(guidedItems.length - 1, startAtIdx)) : findFirstIncompleteIndex(guidedItems);
     guidedCueTab = 'exec';
+    guidedUserPaused = false;
 
     pauseAllVideos(null);
     const dialog = document.getElementById('guided-dialog');
@@ -1232,18 +1338,7 @@
     }
 
     const activeCueText = cues[guidedCueTab] || cues.exec;
-    body.innerHTML = `
-      <div class="guided-video-wrap">
-        <video class="demo-video" src="${videoSrc}" muted loop playsinline ${prefersReducedMotion.matches ? '' : 'autoplay'}></video>
-        <div class="media-overlay-top">
-          <span class="step-badge-glass"><span class="accent-num">●</span> 沉浸跟练</span>
-          <div class="media-actions-glass">
-            <button type="button" class="glass-icon-btn" data-action="toggle-video">${prefersReducedMotion.matches ? '▶ 播放' : '⏸ 暂停'}</button>
-            ${ytUrl ? `<a class="glass-icon-btn" href="${ytUrl}" target="_blank" rel="noopener noreferrer">原片 ↗</a>` : ''}
-          </div>
-        </div>
-      </div>
-
+    const detailsHtml = `
       <h1 class="guided-title" id="guided-step-title">${title}</h1>
       <p class="guided-en">${sub}</p>
 
@@ -1257,18 +1352,43 @@
       <div class="guided-cue-panel ${guidedCueTab === 'safe' ? 'safe-mode' : ''}">${activeCueText}</div>
     `;
 
+    // Reuse existing video node when toggling sets or cue tabs on the same exercise so pause state is preserved and media never reloads unnecessarily
+    const existingVideo = body.querySelector('.guided-video-wrap video');
+    const existingDetails = body.querySelector('.guided-step-details');
+    if (existingVideo && existingDetails && existingVideo.dataset.src === videoSrc) {
+      existingDetails.innerHTML = detailsHtml;
+      syncPlayToggleLabel(existingVideo);
+      return;
+    }
+
+    const shouldAutoPlay = prefs.autoPlayVideos && !prefersReducedMotion.matches && !guidedUserPaused;
+    body.innerHTML = `
+      <div class="guided-video-wrap">
+        <video class="demo-video" data-src="${videoSrc}" src="${videoSrc}" width="640" height="360" muted loop playsinline webkit-playsinline disablepictureinpicture disableremoteplayback ${shouldAutoPlay ? 'autoplay' : ''}></video>
+        <div class="media-overlay-top">
+          <span class="step-badge-glass"><span class="accent-num">●</span> 沉浸跟练</span>
+          <div class="media-actions-glass">
+            <button type="button" class="glass-icon-btn" data-action="toggle-video">${shouldAutoPlay ? '⏸ 暂停' : '▶ 播放'}</button>
+            ${ytUrl ? `<a class="glass-icon-btn" href="${ytUrl}" target="_blank" rel="noopener noreferrer">原片 ↗</a>` : ''}
+          </div>
+        </div>
+      </div>
+      <div class="guided-step-details">${detailsHtml}</div>
+    `;
+
     const v = body.querySelector('video');
     if (v) {
-      v.muted = true;
-      v.defaultMuted = true;
-      v.playsInline = true;
+      enforceAmbientAudioSession();
+      configureSilentVideo(v);
       v.addEventListener('playing', () => syncPlayToggleLabel(v));
       v.addEventListener('pause', () => syncPlayToggleLabel(v));
-      if (!prefersReducedMotion.matches) {
+      if (shouldAutoPlay) {
         const playPromise = v.play();
         if (playPromise && typeof playPromise.then === 'function') {
           playPromise.then(() => syncPlayToggleLabel(v)).catch(() => syncPlayToggleLabel(v));
         }
+      } else {
+        syncPlayToggleLabel(v);
       }
     }
   }
@@ -1586,9 +1706,19 @@
 
     // Header actions
     document.getElementById('btn-quick-timer').addEventListener('click', () => {
-      unlockAudio();
+      syncAudioPrefUI();
       document.getElementById('timer-sheet').showModal();
     });
+
+    const sheetChimeBtn = document.getElementById('btn-sheet-chime-toggle');
+    if (sheetChimeBtn) {
+      sheetChimeBtn.addEventListener('click', () => {
+        prefs.timerChime = !prefs.timerChime;
+        if (!prefs.timerChime) closeAudioContext();
+        savePrefs();
+        showToast(prefs.timerChime ? '已开启计时提示音（部分机型可能暂停音乐）' : '已开启护音乐静音模式（仅震动+弹窗）');
+      });
+    }
 
     document.getElementById('btn-header-sync').addEventListener('click', () => {
       if (syncCfg.token && syncCfg.gistId) {
@@ -1641,6 +1771,7 @@
     document.getElementById('btn-guided-prev').addEventListener('click', () => {
       if (guidedIndex > 0) {
         guidedIndex--;
+        guidedUserPaused = false;
         renderGuidedStep();
       }
     });
@@ -1648,6 +1779,7 @@
     document.getElementById('btn-guided-next').addEventListener('click', () => {
       if (guidedIndex < guidedItems.length - 1) {
         guidedIndex++;
+        guidedUserPaused = false;
         renderGuidedStep();
       } else {
         closeGuidedSession();
@@ -1737,16 +1869,22 @@
         const stage = actEl.closest('.media-stage, .guided-video-wrap');
         const v = stage ? stage.querySelector('video') : null;
         if (!v) return;
+        const inGuided = Boolean(stage && stage.classList.contains('guided-video-wrap'));
+        enforceAmbientAudioSession();
+        configureSilentVideo(v);
         if (!v.getAttribute('src') && v.dataset.src) {
           v.dataset.userPaused = '0';
+          if (inGuided) guidedUserPaused = false;
           attachVideo(v, false);
           v.play().catch(() => {});
         } else if (v.paused) {
           v.dataset.userPaused = '0';
+          if (inGuided) guidedUserPaused = false;
           pauseAllVideos(v);
           v.play().catch(() => {});
         } else {
           v.dataset.userPaused = '1';
+          if (inGuided) guidedUserPaused = true;
           v.pause();
         }
         syncPlayToggleLabel(v);
@@ -1768,7 +1906,6 @@
         document.getElementById('wd-input').value = String(getWeight(exId, fb));
         document.getElementById('weight-dialog').showModal();
       } else if (action === 'toggle-set') {
-        unlockAudio();
         hapticTap();
         const key = actEl.dataset.key;
         const nowDone = !isDone(key);
@@ -1816,7 +1953,6 @@
         renderWeekStrip();
         renderHeroCard();
       } else if (action === 'guided-toggle-set') {
-        unlockAudio();
         hapticTap();
         const key = actEl.dataset.key;
         const nowDone = !isDone(key);
@@ -1873,11 +2009,39 @@
       }
     });
 
-    // Re-acquire Wake Lock & pause background videos on visibility change
+    // Audio & playback preference switches (Progress view)
+    document.addEventListener('change', (e) => {
+      if (e.target.id === 'pref-timer-chime') {
+        prefs.timerChime = e.target.checked;
+        if (!prefs.timerChime) closeAudioContext();
+        savePrefs();
+        showToast(prefs.timerChime ? '已开启计时提示音' : '已开启护音乐静音模式');
+      } else if (e.target.id === 'pref-autoplay-videos') {
+        prefs.autoPlayVideos = e.target.checked;
+        savePrefs();
+        if (!prefs.autoPlayVideos) {
+          pauseAllVideos(null);
+          showToast('已关闭视频自动循环，改为点击播放');
+        } else {
+          showToast('已开启静音演示视频自动循环');
+        }
+      }
+    });
+
+    // Respect live changes to prefers-reduced-motion
+    if (prefersReducedMotion.addEventListener) {
+      prefersReducedMotion.addEventListener('change', (ev) => {
+        if (ev.matches) pauseAllVideos(null);
+      });
+    }
+
+    // Re-acquire Wake Lock, keep audio session ambient, and tear down any AudioContext on visibility change
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         pauseAllVideos(null);
+        closeAudioContext();
       } else {
+        enforceAmbientAudioSession();
         if (timerInterval || document.getElementById('guided-dialog').open) {
           requestWakeLock();
         }
@@ -1886,8 +2050,10 @@
   }
 
   // --- Boot ---
+  enforceAmbientAudioSession();
   installDialogLightDismissFallback();
   bindEvents();
+  syncAudioPrefUI();
   updateHeaderSyncUI();
   registerServiceWorker();
   switchView('today');
