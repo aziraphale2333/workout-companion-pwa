@@ -1,7 +1,7 @@
 // 100% 健身房零躺地 · L4-L5 护腰 & 高血压安全版训练数据
 
 window.WORKOUT_DATA = {
-  version: '2.0.0',
+  version: '2.1.0',
 
   // 每次训练日进场必做 · 100% 健身房器械/站姿热身（零瑜伽垫 · 零躺地 · 零在家）
   warmupRoutine: [
@@ -43,7 +43,7 @@ window.WORKOUT_DATA = {
       timerSec: 30,
       video: 'videos/wu-2.mp4',
       ytUrl: 'https://www.youtube.com/watch?v=LYLfZGkcNCU',
-      setup: '走到双滑轮龙门架（或高位下拉站），双手抓稳顶部把手，双脚脚尖始终轻点地面分担约 30% 体重。',
+      setup: '走到 Precor 双滑轮龙门架，双手抓稳顶部把手，双脚脚尖始终轻点地面分担约 30% 体重。',
       exec: '肩背与下腰彻底放松自然下垂，借助重力温和拉开 L4-L5 椎间隙，做 2 组 × 30 秒（组间休 20 秒）。',
       safe: '结束时务必双脚踩实缓慢站直再松手，严禁双脚悬空直接跳下冲击腰椎！'
     },
@@ -142,8 +142,8 @@ window.WORKOUT_DATA = {
         },
         {
           id: 'd1-e5',
-          name: '龙门架绳索下压 / 坐姿三头机',
-          en: 'Dual Pulley / Precor Triceps Extension',
+          name: '龙门架绳索下压',
+          en: 'Precor Dual Adjustable Pulley',
           target: '肱三头肌',
           sets: 3,
           reps: '12–15 次',
@@ -151,7 +151,7 @@ window.WORKOUT_DATA = {
           defaultWeight: 15,
           video: 'videos/d1-e5.mp4',
           ytUrl: 'https://www.youtube.com/watch?v=LXkCrxn3caQ',
-          setup: '龙门架滑轮调至最高、双脚前后弓步站稳；也可直接用 Precor 二头/三头二合一插销坐姿机，零腰压更省心。',
+          setup: '不用换器械！直接在刚才的双滑轮龙门架把滑轮升至最高，挂上直杆或绳索，双脚前后弓步站稳。',
           exec: '大臂夹紧两侧肋骨不动，呼气只动小臂向下压直，吸气慢放还原。',
           safe: '上身保持挺拔，不要含胸弯腰前倾去借体重压下。'
         }
@@ -180,7 +180,7 @@ window.WORKOUT_DATA = {
       muscles: ['背阔肌', '菱形肌', '肱二头肌'],
       theme: 'pull',
       focus: '100% 垂直下拉 + 扶柱单臂划船，全程零弯腰搬片、腰椎零受压！',
-      routeNote: '跑步机 → 龙门架热身 → 高位下拉 → 龙门架扶柱单臂划船 → 面拉 → 牧师弯举机 → 椭圆机',
+      routeNote: '跑步机 → 龙门架热身 → 高位下拉 → 龙门架扶柱单臂划船 → 站姿面拉 → 二合一手臂机 → 椭圆机',
       exercises: [
         {
           id: 'd2-e1',
@@ -208,7 +208,7 @@ window.WORKOUT_DATA = {
           defaultWeight: 17.5,
           video: 'videos/d2-cable-row.mp4',
           ytUrl: 'https://www.youtube.com/watch?v=pBbbR6ypIEs',
-          setup: '在双滑轮龙门架将滑轮调至低位或胸腹高度、装单手握把；双脚前后弓步踩稳，空闲手死死顶住龙门架立柱分担负荷（备选：35° 上斜凳俯身哑铃划船）。',
+          setup: '在双滑轮龙门架将滑轮调至胸腹高度、装单手握把；双脚前后弓步踩稳，空闲手死死顶住龙门架立柱分担负荷。',
           exec: '保持脊柱如钢板般平直，呼气先收拢单侧肩胛骨，再将手肘向髋侧后方拉到底停 1 秒，吸气控制慢放。',
           safe: '【避雷】空闲手务必撑实立柱锁死躯干，绝不借力扭腰；勿用无胸垫 Precor Low Row 或 TKO 风阻划船机！'
         },
@@ -223,13 +223,13 @@ window.WORKOUT_DATA = {
           defaultWeight: 30,
           video: 'videos/d2-e3.mp4',
           ytUrl: 'https://www.youtube.com/watch?v=kxeklf1Tkhw',
-          setup: '在 Precor Lat Pulldown 换 V 型双握把或平行对握杆（掌心相对），大腿卡紧海绵轴。',
+          setup: '在 Precor Lat Pulldown 换上 V 型双握把（掌心相对），坐下将大腿卡紧海绵轴。',
           exec: '呼气大臂贴近身体两侧下拉至上胸，挤压腋下背阔肌 1 秒，吸气慢放。',
           safe: '还原时手臂顺势伸直即可，腰椎始终保持中立位。'
         },
         {
           id: 'd2-e4',
-          name: '坐姿 / 站姿龙门架面拉',
+          name: '站姿龙门架面拉',
           en: 'Precor Dual Adjustable Pulley',
           target: '三角肌后束 · 矫正圆肩',
           sets: 4,
@@ -238,13 +238,13 @@ window.WORKOUT_DATA = {
           defaultWeight: 12.5,
           video: 'videos/d2-e4.mp4',
           ytUrl: 'https://www.youtube.com/watch?v=0Po47vvj9g4',
-          setup: '双滑轮龙门架滑轮调至胸口高度装双头绳索；可坐在训练凳上或前后弓步站稳（免跪地！）。',
+          setup: '双滑轮龙门架滑轮调至胸口高度，挂双头绳索，双脚前后弓步站稳（免搬凳、零跪地）。',
           exec: '呼气把绳索拉向鼻梁 / 额头方向，同时小臂向后外旋打开，停顿 1 秒吸气还原。',
           safe: '选轻重量专注体会肩后侧与上背酸胀，绝不后仰晃腰。'
         },
         {
           id: 'd2-e5',
-          name: '牧师垫器械弯举',
+          name: '坐姿器械二头弯举',
           en: 'Precor Biceps Curl / Triceps Extension',
           target: '肱二头肌',
           sets: 3,
@@ -252,10 +252,10 @@ window.WORKOUT_DATA = {
           restSec: 60,
           defaultWeight: 15,
           video: 'videos/d2-e5.mp4',
-          ytUrl: 'https://www.youtube.com/watch?v=HhHHBj3qTJ4',
-          setup: '首选 Precor 二头/三头二合一插销机，调好座椅使上臂平贴斜垫（备选 60° 靠背哑铃弯举）。',
-          exec: '上臂全程贴死斜垫不动，呼气弯举收紧二头，吸气慢放还原。',
-          safe: '坐姿锁死上臂，100% 杜绝站姿弯举时的挺腰代偿。'
+          ytUrl: 'https://www.youtube.com/watch?v=rdF7anjuSW0',
+          setup: '坐上 Precor 二头/三头二合一插销机，把档位销拨到 Biceps Curl（弯举档），调座椅让大臂平贴斜垫。',
+          exec: '大臂全程贴死斜垫不动，呼气向上弯举收紧二头，吸气 2 秒慢放还原。',
+          safe: '坐姿插销机锁死上臂，100% 杜绝站姿弯举时的挺腰代偿。'
         }
       ],
       cardio: {
@@ -318,7 +318,7 @@ window.WORKOUT_DATA = {
       muscles: ['臀中肌', '腹横肌', '股四头', '肩后束'],
       theme: 'core',
       focus: '全套升级为 100% 健身房零躺地方案！全程使用 Precor 器械、龙门架与平凳，彻底告别在家铺垫。',
-      routeNote: '跑步机 → 龙门架热身 → 坐姿髋外展 → 扶架箱式蹲 → 平凳高位平板 → 腿屈伸/弯举 → 反向飞鸟 → 快走',
+      routeNote: '跑步机 → 龙门架热身 → 坐姿髋外展 → 扶架箱式蹲 → 平凳高位平板 → 坐姿腿屈伸 → 反向飞鸟 → 快走',
       exercises: [
         {
           id: 'd3-e1-gym',
@@ -368,18 +368,18 @@ window.WORKOUT_DATA = {
         },
         {
           id: 'd3-e4-gym',
-          name: '坐姿器械腿弯举 / 轻重量腿屈伸',
-          en: 'Precor Seated Leg Curl / Leg Extension',
-          target: '下肢血液循环 · 膝关节稳定',
+          name: '轻重量坐姿腿屈伸',
+          en: 'Precor Leg Extension',
+          target: '股四头肌 · 膝关节稳定',
           sets: 3,
           reps: '12–15 次',
           restSec: 60,
           defaultWeight: 15,
           video: 'videos/d3-e3.mp4',
-          ytUrl: 'https://www.youtube.com/watch?v=QjNFk4F5dAs',
-          setup: '优先查看 Leg Extension 背面是否有 Seated Leg Curl；若无，直接用 Precor Leg Extension 选轻松配重即可。',
-          exec: '后背贴紧靠垫，选轻松无痛重量，呼气发力收缩、吸气慢放控制。',
-          safe: '【左腿保护】做腿弯举时还原保留膝盖微屈，绝不把左腿拉到完全紧绷，确保左侧坐骨神经零拉扯！'
+          ytUrl: 'https://www.youtube.com/watch?v=J_pbqPcgzLo',
+          setup: '坐上 Precor Leg Extension 插销机，后背贴紧靠垫、双手轻握两侧把手，把海绵滚轴调到脚踝正上方。',
+          exec: '选轻松无痛重量，呼气平稳伸直双腿（膝盖微留余地不弹锁），顶峰停 1 秒，吸气慢放控制。',
+          safe: '全程坐姿贴靠背零腰压，完全不拉扯后侧坐骨神经，护腰又护膝。'
         },
         {
           id: 'd3-e5-gym',
@@ -452,7 +452,7 @@ window.WORKOUT_DATA = {
       muscles: ['胸肌', '上背', '三角肌', '手臂'],
       theme: 'sculpt',
       focus: '中次数充血塑形，拉高周末代谢；蝴蝶机反向飞鸟 + 夹胸原地转身无缝连做！',
-      routeNote: '跑步机 → 龙门架热身 → 平板哑铃卧推 → 蝴蝶机反向飞鸟 + 夹胸 → 80° 侧平举 → 手臂超级组 → 有氧',
+      routeNote: '跑步机 → 龙门架热身 → 平板哑铃卧推 → 蝴蝶机反向飞鸟 + 夹胸 → 80° 侧平举 → 二合一手臂机 → 椭圆机',
       exercises: [
         {
           id: 'd4-e1',
@@ -516,7 +516,7 @@ window.WORKOUT_DATA = {
         },
         {
           id: 'd4-e5',
-          name: '超级组：二头弯举 + 三头臂屈伸',
+          name: '二合一手臂机：弯举 + 臂屈伸',
           en: 'Precor Biceps Curl / Triceps Extension',
           target: '肱二头肌 · 肱三头肌',
           sets: 3,
@@ -524,22 +524,20 @@ window.WORKOUT_DATA = {
           restSec: 75,
           defaultWeight: 15,
           video: 'videos/d4-e5.mp4',
-          ytUrl: 'https://www.youtube.com/watch?v=tESLZuEfhmk',
-          ytUrl2: 'https://www.youtube.com/watch?v=LXkCrxn3caQ',
-          setup: '首选直接在 Precor 二头/三头二合一插销机换档连做 12+12 次；备选 70° 靠背锤式弯举 + 龙门架下压。',
-          exec: '两个动作无缝连做算 1 组，保持均匀呼吸享受泵感，绝不憋气。',
-          safe: '坐姿二合一插销机全程零腰压，不晃腰、免搬片。'
+          ytUrl: 'https://www.youtube.com/watch?v=rdF7anjuSW0',
+          setup: '只用这一台 Precor 二头/三头二合一插销机，不用起身换器械：先拨到弯举档做 12 次，拉一下换档黄销切到三头臂屈伸档，立刻连做 12 次。',
+          exec: '弯举 12 次 + 臂屈伸 12 次无缝连做算 1 组（视频前段演示弯举、后段演示臂屈伸），全程均匀呼吸绝不憋气。',
+          safe: '一台坐姿插销机直接搞定，全程零腰压、不晃腰、免搬片。'
         }
       ],
       cardio: {
-        name: '椭圆机或微坡快走',
+        name: '椭圆机稳态燃脂',
         duration: '15–20 分钟',
         timerSec: 900,
-        params: '心率 120–135 次/分 · 二选一',
-        tips: '练后站姿扶门框 / 龙门架立柱温和拉伸胸肌，严禁弯腰摸脚趾拉伸！',
+        params: '中等阻力 Level 5–8 · 心率 120–135',
+        tips: '全脚掌踩实踏板、骨盆稳定不扭腰；练后站姿扶龙门架立柱温和拉伸胸肌，严禁弯腰摸脚趾拉伸！',
         demos: [
-          { label: '椭圆机', video: 'videos/cardio-elliptical.mp4', ytUrl: 'https://www.youtube.com/watch?v=yISC2qwdh9I' },
-          { label: '微坡快走', video: 'videos/cardio-walk.mp4', ytUrl: 'https://www.youtube.com/watch?v=NAsObfFJXvE' }
+          { label: '椭圆机', video: 'videos/cardio-elliptical.mp4', ytUrl: 'https://www.youtube.com/watch?v=yISC2qwdh9I' }
         ]
       }
     },
@@ -590,8 +588,9 @@ window.WORKOUT_DATA = {
       'Precor Lat Pulldown（插销式高位下拉）',
       'Precor Rear Delt / Pec Fly（蝴蝶机夹胸 & 反向飞鸟）',
       'Precor Inner / Outer Thigh（坐姿髋外展护腰）',
+      'Precor Leg Extension（轻重量坐姿腿屈伸）',
       'Precor Biceps Curl / Triceps Extension（二合一插销手臂机）',
-      '哑铃区可调训练凳（平凳平板 / 30° 上斜推 / 35° 俯身划船 / 80° 侧平举）',
+      '哑铃区可调训练凳（平凳平板 / 30° 上斜推 / 80° 侧平举）',
       '跑步机（微坡快走） & 椭圆机'
     ],
     banned: [
