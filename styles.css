@@ -530,42 +530,26 @@ textarea:focus-visible {
   color: var(--text-1);
 }
 
-/* Section Headers */
-.section-header-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  margin: 18px 2px 10px;
-}
-
-.section-header-row:first-child {
-  margin-top: 2px;
-}
-
-.section-title {
-  margin: 0;
-  font-size: 16.5px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+/* Phase Divider (Lightweight label in "all" view) */
+.phase-divider {
   display: flex;
   align-items: center;
   gap: 7px;
-  white-space: nowrap;
+  margin: 8px 2px -2px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-2);
+  letter-spacing: 0.01em;
+}
+
+.phase-divider:first-child {
+  margin-top: 0;
 }
 
 .section-dot {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 99px;
-  flex-shrink: 0;
-}
-
-.section-sub {
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--text-3);
-  white-space: nowrap;
   flex-shrink: 0;
 }
 
@@ -1069,34 +1053,11 @@ textarea:focus-visible {
 }
 
 /* View 2: Weekly Plan Cards */
-.plan-intro-card {
-  border-radius: var(--radius-lg);
-  padding: 18px;
-  margin-bottom: 14px;
-  background: linear-gradient(145deg, #1b2214 0%, #141416 100%);
-  border: 1px solid rgba(164, 255, 0, 0.24);
-}
-
-.plan-intro-badge {
-  display: inline-block;
-  font-size: 11px;
-  font-weight: 800;
-  color: var(--volt);
-  letter-spacing: 0.04em;
-  margin-bottom: 6px;
-}
-
-.plan-intro-title {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 800;
-}
-
-.plan-intro-desc {
-  margin: 6px 0 0;
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--text-2);
+.view-hint {
+  margin: 0 2px 12px;
+  font-size: 12.5px;
+  color: var(--text-3);
+  font-weight: 600;
 }
 
 .plan-cards-list {
@@ -1359,9 +1320,30 @@ textarea:focus-visible {
 }
 
 /* Equipment Guide List */
+.guide-sublabel {
+  display: inline-block;
+  margin-top: 12px;
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--cyan-soft);
+  color: var(--cyan);
+}
+
+.guide-sublabel.ok {
+  background: var(--volt-soft);
+  color: var(--volt);
+}
+
+.guide-sublabel.ban {
+  background: var(--move-soft);
+  color: #ff6488;
+}
+
 .guide-list {
   list-style: none;
-  margin: 10px 0 0;
+  margin: 8px 0 0;
   padding: 0;
   display: flex;
   flex-direction: column;

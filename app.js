@@ -591,11 +591,11 @@
       v.dataset.wired = '1';
       v.addEventListener('playing', () => {
         syncPlayToggleLabel(v);
-        setMediaStatus(v, '循环演示中');
+        setMediaStatus(v, '');
       });
       v.addEventListener('pause', () => syncPlayToggleLabel(v));
-      v.addEventListener('canplay', () => setMediaStatus(v, '已就绪'));
-      v.addEventListener('error', () => setMediaStatus(v, '视频加载失败，可看原片'));
+      v.addEventListener('canplay', () => setMediaStatus(v, ''));
+      v.addEventListener('error', () => setMediaStatus(v, '加载失败，可看原片'));
     }
 
     if (v.dataset.loadedSrc !== src) {
@@ -621,7 +621,9 @@
   function setMediaStatus(v, text) {
     const stage = v.closest('.media-stage, .guided-video-wrap');
     const el = stage ? stage.querySelector('.media-status-pill') : null;
-    if (el) el.textContent = text;
+    if (!el) return;
+    el.textContent = text;
+    el.hidden = !text;
   }
 
   function setupStreamVideoObservers() {
@@ -688,7 +690,7 @@
     const container = document.getElementById('hero-card-container');
     const started = prog.totalPct > 0;
     const finished = prog.totalPct >= 1;
-    const ctaText = finished ? '再次沉浸复练' : started ? '继续沉浸跟练' : '开始沉浸跟练';
+    const ctaText = finished ? '再次复练' : started ? '继续跟练' : '开始跟练';
 
     container.innerHTML = `
       <article class="hero-card" data-theme="${day.theme}">
@@ -699,14 +701,11 @@
               <h2 class="hero-title">${day.title}</h2>
               <div class="hero-meta-pills">
                 <span class="meta-pill">⏱ ${day.duration}</span>
-                ${day.type === 'training' ? '<span class="meta-pill gym-pill">100% 健身房 · 零躺地</span>' : '<span class="meta-pill">🌿 主动恢复</span>'}
                 <span class="meta-pill">${day.caloriesEst}</span>
               </div>
             </div>
             ${renderActivityRingsSVG(prog)}
           </div>
-
-          <p class="hero-focus-text">${day.focus}</p>
 
           ${
             day.type === 'training'
@@ -721,12 +720,12 @@
                 <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M8 5.14v14l11-7-11-7z"/></svg>
                 <span>${ctaText}</span>
               </button>
-              <button type="button" class="btn-hero-ghost" data-action="confirm-reset">重置本日</button>
+              <button type="button" class="btn-hero-ghost" data-action="confirm-reset">重置</button>
             </div>
           `
               : `
             <div class="hero-legend-row">
-              <span class="legend-item"><span class="legend-dot" style="background:#00D9FF"></span>今日恢复打卡 ${prog.warmupDone}/${prog.warmupTotal}</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#00D9FF"></span>恢复打卡 ${prog.warmupDone}/${prog.warmupTotal}</span>
             </div>
           `
           }
@@ -765,7 +764,7 @@
             }
           </div>
         </div>
-        <span class="media-status-pill">点击播放演示</span>
+        <span class="media-status-pill" hidden></span>
       </div>
     `;
   }
@@ -780,10 +779,6 @@
     if (day.type === 'rest') {
       segWrap.hidden = true;
       stream.innerHTML = `
-        <div class="section-header-row">
-          <h3 class="section-title"><span class="section-dot" style="background:#00D9FF"></span>今日恢复打卡清单</h3>
-          <span class="section-sub">轻点即可记录</span>
-        </div>
         <div class="rest-list">
           ${day.restChecklist
             .map((item) => {
@@ -808,14 +803,11 @@
     segWrap.hidden = false;
     let html = '';
 
-    // Phase 1: 100% Gym-Only Warmup
+    // Phase 1: Warmup
     if (currentPhase === 'all' || currentPhase === 'warmup') {
-      html += `
-        <div class="section-header-row">
-          <h3 class="section-title"><span class="section-dot" style="background:#FA114F"></span>阶段一 · 健身房热身</h3>
-          <span class="section-sub">约 8 分钟 · 零躺地</span>
-        </div>
-      `;
+      if (currentPhase === 'all') {
+        html += `<div class="phase-divider"><span class="section-dot" style="background:#FA114F"></span>热身 · 约 8 分钟</div>`;
+      }
       html += DATA.warmupRoutine
         .map((w, idx) => {
           const key = `${currentDayIndex}_${w.id}`;
@@ -842,7 +834,7 @@
                     ⏱ 倒计时 ${w.timerSec >= 120 ? Math.round(w.timerSec / 60) + 'm' : w.timerSec + 's'}
                   </button>
                   <button type="button" class="btn-action-check ${done ? 'done' : ''}" data-action="toggle-warmup" data-key="${key}">
-                    ${done ? '✓ 热身已完成' : '打卡完成'}
+                    ${done ? '✓ 已完成' : '完成'}
                   </button>
                 </div>
               </div>
@@ -852,14 +844,11 @@
         .join('');
     }
 
-    // Phase 2: Gym Strength Exercises
+    // Phase 2: Strength Exercises
     if (currentPhase === 'all' || currentPhase === 'lift') {
-      html += `
-        <div class="section-header-row">
-          <h3 class="section-title"><span class="section-dot" style="background:#A4FF00"></span>阶段二 · 正式器械训练</h3>
-          <span class="section-sub">共 ${day.exercises.length} 项 · 留力 2–3 次</span>
-        </div>
-      `;
+      if (currentPhase === 'all') {
+        html += `<div class="phase-divider"><span class="section-dot" style="background:#A4FF00"></span>器械 · ${day.exercises.length} 项（留力 2–3 次）</div>`;
+      }
       const baseStep = DATA.warmupRoutine.length;
       html += day.exercises
         .map((ex, idx) => {
@@ -894,11 +883,11 @@
 
                 <div class="metrics-grid">
                   <div class="metric-box">
-                    <span class="metric-label">目标容量</span>
+                    <span class="metric-label">组次</span>
                     <span class="metric-value">${ex.sets} 组 × ${ex.reps}</span>
                   </div>
                   <div class="metric-box">
-                    <span class="metric-label">配重（轻点可精调）</span>
+                    <span class="metric-label">配重</span>
                     <div class="weight-stepper">
                       <button type="button" class="step-circle-btn" data-action="step-weight" data-ex="${ex.id}" data-fallback="${ex.defaultWeight}" data-delta="-2.5" aria-label="减重 2.5 公斤">−</button>
                       <button type="button" class="weight-val-btn" id="wval_${ex.id}" data-action="open-weight-modal" data-ex="${ex.id}" data-name="${ex.name}" data-fallback="${ex.defaultWeight}">${formatWeight(wVal)}</button>
@@ -911,8 +900,8 @@
                   ex.holdSec
                     ? `
                   <div style="margin-top: 10px;">
-                    <button type="button" class="btn-action-timer" style="width: 100%;" data-action="start-timer" data-sec="${ex.holdSec}" data-label="${ex.name} · 静力保持">
-                      ⏱ 开始 ${ex.holdSec} 秒静力支撑倒计时
+                    <button type="button" class="btn-action-timer" style="width: 100%;" data-action="start-timer" data-sec="${ex.holdSec}" data-label="${ex.name} · ${ex.holdSec} 秒分段">
+                      ⏱ ${ex.holdSec} 秒分段倒计时
                     </button>
                   </div>
                 `
@@ -942,11 +931,10 @@
       const demo = c.demos[demoIdx] || c.demos[0];
       const cardioStepIdx = DATA.warmupRoutine.length + day.exercises.length;
 
+      if (currentPhase === 'all') {
+        html += `<div class="phase-divider"><span class="section-dot" style="background:#00D9FF"></span>有氧收尾 · ${c.duration}</div>`;
+      }
       html += `
-        <div class="section-header-row">
-          <h3 class="section-title"><span class="section-dot" style="background:#00D9FF"></span>阶段三 · 零冲击有氧收尾</h3>
-          <span class="section-sub">${c.duration}</span>
-        </div>
         <article class="exercise-card ${cDone ? 'all-done' : ''}" data-card-key="${cKey}">
           ${renderMediaStage(demo.video, 'cardio', '有氧收尾', c.duration, demo.ytUrl, null, cardioStepIdx, `cardio_vid_${currentDayIndex}`)}
           <div class="card-body">
@@ -973,14 +961,26 @@
                 : ''
             }
             <div class="cues-box">
+              ${c.decompress ? `<div class="cue-item safety"><span class="cue-tag safe">先解压</span><span>${c.decompress}</span></div>` : ''}
               <div class="cue-item"><span class="cue-tag exec">节奏</span><span>${c.tips}</span></div>
             </div>
+            ${
+              c.decompress
+                ? `
+              <div style="margin-top: 10px;">
+                <button type="button" class="btn-action-timer" style="width: 100%;" data-action="start-timer" data-sec="30" data-label="半悬垂解压 30 秒">
+                  ⏱ 半悬垂解压 30s
+                </button>
+              </div>
+            `
+                : ''
+            }
             <div class="action-pair-row">
               <button type="button" class="btn-action-timer" data-action="start-timer" data-sec="${c.timerSec}" data-label="${c.name}">
                 ⏱ ${Math.round(c.timerSec / 60)} 分钟计时
               </button>
               <button type="button" class="btn-action-check ${cDone ? 'done' : ''}" data-action="toggle-cardio" data-key="${cKey}">
-                ${cDone ? '✓ 有氧已完成' : '打卡完成有氧'}
+                ${cDone ? '✓ 已完成' : '完成'}
               </button>
             </div>
           </div>
@@ -1059,22 +1059,22 @@
       <div class="dashboard-stack">
         <!-- Weekly Activity Summary -->
         <article class="panel-card">
-          <h2 class="panel-title">
-            <span>本周训练圆环汇总</span>
-            <span style="font-size:12px;color:var(--volt);font-weight:700">${activeDaysDone} / 4 训练日达标</span>
-          </h2>
+          <div class="panel-title">
+            <span>本周训练</span>
+            <span style="font-size:12px;color:var(--volt);font-weight:700">${activeDaysDone} / 4 训练日</span>
+          </div>
           <div class="stats-row-3">
             <div class="stat-tile">
               <div class="stat-num">${weekSetsDone}<span style="font-size:12px;color:var(--text-3)">/${weekSetsTotal}</span></div>
-              <div class="stat-lbl">本周器械组数</div>
+              <div class="stat-lbl">器械组数</div>
             </div>
             <div class="stat-tile">
               <div class="stat-num coral">${weekWarmupsDone}</div>
-              <div class="stat-lbl">健身房热身项</div>
+              <div class="stat-lbl">热身项</div>
             </div>
             <div class="stat-tile">
               <div class="stat-num cyan">${Object.keys(state.weights).length}</div>
-              <div class="stat-lbl">已记器械配重</div>
+              <div class="stat-lbl">已记配重</div>
             </div>
           </div>
           <div class="week-bars" aria-label="七日完成度柱状图">${barsHtml}</div>
@@ -1082,35 +1082,33 @@
 
         <!-- Cross-Device Cloud Sync (GitHub Gist) -->
         <article class="panel-card">
-          <h2 class="panel-title">
-            <span>Android ↔ iPhone 云端同步</span>
+          <div class="panel-title">
+            <span>跨设备同步</span>
             <span style="font-size:11px;color:var(--cyan);font-weight:700">GitHub Gist</span>
-          </h2>
-          <p class="panel-desc">
-            两台手机填入同一个 GitHub Token（仅需勾选 <code>gist</code> 权限）与 Gist ID，即可一键双向合并器械配重与每日打卡进度。${lastSyncLabel}
-          </p>
+          </div>
+          <p class="panel-desc">双机填入同一 Token（仅需 <code>gist</code> 权限）与 Gist ID 双向合并。${lastSyncLabel}</p>
           <div class="form-stack">
             <div>
-              <label class="field-label" for="sync-token-input">GitHub Personal Access Token（仅保存于本机）</label>
+              <label class="field-label" for="sync-token-input">GitHub Token（仅存本机）</label>
               <input id="sync-token-input" type="password" class="text-input" placeholder="ghp_... 或 github_pat_..." value="${escapeAttr(syncCfg.token)}">
             </div>
             <div>
-              <label class="field-label" for="sync-gist-input">私有同步 Gist ID（首次可留空，点下方一键创建）</label>
+              <label class="field-label" for="sync-gist-input">Gist ID（首次留空）</label>
               <input id="sync-gist-input" type="text" class="text-input" placeholder="例如 a1b2c3d4e5f6..." value="${escapeAttr(syncCfg.gistId)}">
             </div>
             <div class="btn-row">
-              <button type="button" class="btn-pill volt" data-action="gist-sync-now">🔄 立即双向同步</button>
-              <button type="button" class="btn-pill" data-action="gist-create">✨ 创建新云盘</button>
+              <button type="button" class="btn-pill volt" data-action="gist-sync-now">🔄 立即同步</button>
+              <button type="button" class="btn-pill" data-action="gist-create">✨ 新建云盘</button>
             </div>
           </div>
         </article>
 
         <!-- Zero-Config Offline Backup Code -->
         <article class="panel-card">
-          <h2 class="panel-title"><span>免配置快速备份码（备选）</span></h2>
-          <p class="panel-desc">不想配置 Token？直接复制备份码发给自己（微信/备忘录），在另一台手机粘贴导入即可秒传重量与打卡记录。</p>
+          <div class="panel-title"><span>备份码</span></div>
+          <p class="panel-desc">复制备份码到另一台手机粘贴导入。</p>
           <div class="form-stack">
-            <textarea id="backup-code-area" class="text-area" placeholder="点击「导出备份码」生成，或在此粘贴另一台手机的备份码后点击导入..."></textarea>
+            <textarea id="backup-code-area" class="text-area" placeholder="点击「复制备份码」生成，或粘贴后点击导入..."></textarea>
             <div class="btn-row">
               <button type="button" class="btn-pill" data-action="export-backup">📋 复制备份码</button>
               <button type="button" class="btn-pill volt" data-action="import-backup">📥 合并导入</button>
@@ -1120,31 +1118,32 @@
 
         <!-- Offline Video Cache Manager -->
         <article class="panel-card">
-          <h2 class="panel-title">
-            <span>健身房离线视频缓存</span>
+          <div class="panel-title">
+            <span>离线视频</span>
             <span class="tabular" id="cache-count-label" style="font-size:12px;color:var(--volt)">${mediaCacheStatus.cached} / ${mediaCacheStatus.total}</span>
-          </h2>
-          <p class="panel-desc">将全部 ${mediaCacheStatus.total} 个动作演示视频（约 25 MB）缓存至本机 PWA，地下室健身房无信号也能秒开流畅循环。</p>
+          </div>
+          <p class="panel-desc">缓存全部 ${mediaCacheStatus.total} 个视频（约 25 MB），无网可播。</p>
           <div class="cache-bar-track"><div class="cache-bar-fill" id="cache-bar-fill" style="width:${cachePct}%"></div></div>
           <div class="btn-row">
             <button type="button" class="btn-pill volt" id="btn-precache-videos" data-action="precache-videos" ${mediaCacheStatus.caching ? 'disabled' : ''}>
-              ${mediaCacheStatus.caching ? '⏳ 正在缓存视频...' : '⬇ 缓存全部视频离线用'}
+              ${mediaCacheStatus.caching ? '⏳ 缓存中...' : '⬇ 缓存全部视频'}
             </button>
-            <button type="button" class="btn-pill danger" data-action="clear-video-cache">清理缓存</button>
+            <button type="button" class="btn-pill danger" data-action="clear-video-cache">清理</button>
           </div>
         </article>
 
         <!-- L4-L5 Gym Machine Traffic Light Guide -->
         <article class="panel-card">
-          <h2 class="panel-title"><span>🛡️ 护腰与血压安全铁律</span></h2>
+          <div class="panel-title"><span>护腰原则与器械</span></div>
+          <div class="guide-sublabel">核心原则</div>
           <ul class="guide-list rules">
             ${DATA.equipmentGuide.safeRules.map((r) => `<li>${r}</li>`).join('')}
           </ul>
-          <h3 style="margin:14px 0 0;font-size:14px;font-weight:800;color:var(--volt)">✅ 绿灯首选 Precor 器械</h3>
+          <div class="guide-sublabel ok">首选器械</div>
           <ul class="guide-list">
             ${DATA.equipmentGuide.preferred.map((r) => `<li>${r}</li>`).join('')}
           </ul>
-          <h3 style="margin:14px 0 0;font-size:14px;font-weight:800;color:var(--move)">⛔ 绝对红灯避雷器械</h3>
+          <div class="guide-sublabel ban">避雷器械</div>
           <ul class="guide-list banned">
             ${DATA.equipmentGuide.banned.map((r) => `<li>${r}</li>`).join('')}
           </ul>
@@ -1313,11 +1312,11 @@
       controlsHtml = `
         <div class="metrics-grid" style="margin-top:14px">
           <div class="metric-box">
-            <span class="metric-label">目标容量</span>
+            <span class="metric-label">组次</span>
             <span class="metric-value">${ex.sets} 组 × ${ex.reps}</span>
           </div>
           <div class="metric-box">
-            <span class="metric-label">当前配重</span>
+            <span class="metric-label">配重</span>
             <div class="weight-stepper">
               <button type="button" class="step-circle-btn" data-action="step-weight" data-ex="${ex.id}" data-fallback="${ex.defaultWeight}" data-delta="-2.5">−</button>
               <button type="button" class="weight-val-btn" id="gwval_${ex.id}" data-action="open-weight-modal" data-ex="${ex.id}" data-name="${ex.name}" data-fallback="${ex.defaultWeight}">${formatWeight(wVal)}</button>
@@ -1327,7 +1326,7 @@
         </div>
         ${
           ex.holdSec
-            ? `<button type="button" class="btn-action-timer" style="width:100%;margin-top:10px" data-action="start-timer" data-sec="${ex.holdSec}" data-label="${ex.name} · 静力保持">⏱ 开始 ${ex.holdSec} 秒静力支撑倒计时</button>`
+            ? `<button type="button" class="btn-action-timer" style="width:100%;margin-top:10px" data-action="start-timer" data-sec="${ex.holdSec}" data-label="${ex.name} · ${ex.holdSec} 秒分段">⏱ ${ex.holdSec} 秒分段倒计时</button>`
             : ''
         }
         <div class="sets-grid ${ex.sets === 3 ? 'cols-3' : 'cols-4'}">${setBtns}</div>
@@ -1341,17 +1340,22 @@
       sub = `${c.params} · ${c.duration}`;
       ytUrl = demo.ytUrl;
       cues = {
-        setup: `器械参数设定：${c.params}，目标时长 ${c.duration}。`,
+        setup: `${c.decompress ? c.decompress + ' ' : ''}参数：${c.params}，时长 ${c.duration}。`,
         exec: c.tips,
-        safe: '全程自然呼吸不憋气，心率维持在 120–135 次/分，切勿弯腰抓扶手。'
+        safe: '自然呼吸不憋气，心率 120–135；若左腿牵拉感明显加重即降速或提前结束。'
       };
       controlsHtml = `
-        <div class="action-pair-row" style="margin-top:14px">
+        ${
+          c.decompress
+            ? `<button type="button" class="btn-action-timer" style="width:100%;margin-top:14px" data-action="start-timer" data-sec="30" data-label="半悬垂解压 30 秒">⏱ 半悬垂解压 30s</button>`
+            : ''
+        }
+        <div class="action-pair-row" style="margin-top:${c.decompress ? '8px' : '14px'}">
           <button type="button" class="btn-action-timer" data-action="start-timer" data-sec="${c.timerSec}" data-label="${c.name}">
-            ⏱ 开始 ${Math.round(c.timerSec / 60)} 分钟计时
+            ⏱ ${Math.round(c.timerSec / 60)} 分钟计时
           </button>
           <button type="button" class="btn-action-check ${done ? 'done' : ''}" data-action="guided-toggle-check" data-key="${item.key}">
-            ${done ? '✓ 有氧已完成' : '打卡完成有氧'}
+            ${done ? '✓ 已完成' : '完成'}
           </button>
         </div>
       `;
@@ -1626,8 +1630,8 @@
     if (btn) {
       btn.disabled = mediaCacheStatus.caching;
       btn.textContent = mediaCacheStatus.caching
-        ? `⏳ 正在缓存 (${mediaCacheStatus.cached}/${mediaCacheStatus.total})...`
-        : '⬇ 缓存全部视频离线用';
+        ? `⏳ 缓存中 (${mediaCacheStatus.cached}/${mediaCacheStatus.total})...`
+        : '⬇ 缓存全部视频';
     }
   }
 
@@ -1939,14 +1943,7 @@
         const nowDone = !isDone(key);
         setDone(key, nowDone);
         actEl.classList.toggle('done', nowDone);
-        actEl.textContent =
-          action === 'toggle-warmup'
-            ? nowDone
-              ? '✓ 热身已完成'
-              : '打卡完成'
-            : nowDone
-            ? '✓ 有氧已完成'
-            : '打卡完成有氧';
+        actEl.textContent = nowDone ? '✓ 已完成' : '完成';
         const card = actEl.closest('.exercise-card');
         if (card) card.classList.toggle('all-done', nowDone);
         renderWeekStrip();

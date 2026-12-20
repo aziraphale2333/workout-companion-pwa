@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'fitness-plus-shell-v5';
+const SHELL_CACHE = 'fitness-plus-shell-v6';
 const MEDIA_CACHE = 'fitness-plus-media-v3';
 
 const SHELL_ASSETS = [

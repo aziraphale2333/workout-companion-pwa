@@ -63,9 +63,9 @@
       <div id="phase-segment-wrap" class="segment-wrap" hidden>
         <div class="segment-control" role="group" aria-label="阶段筛选">
           <button type="button" class="segment-btn active" data-phase="all" aria-pressed="true">全部</button>
-          <button type="button" class="segment-btn" data-phase="warmup" aria-pressed="false">① 热身</button>
-          <button type="button" class="segment-btn" data-phase="lift" aria-pressed="false">② 器械</button>
-          <button type="button" class="segment-btn" data-phase="cardio" aria-pressed="false">③ 有氧</button>
+          <button type="button" class="segment-btn" data-phase="warmup" aria-pressed="false">热身</button>
+          <button type="button" class="segment-btn" data-phase="lift" aria-pressed="false">器械</button>
+          <button type="button" class="segment-btn" data-phase="cardio" aria-pressed="false">有氧</button>
         </div>
       </div>
 
@@ -75,11 +75,7 @@
 
     <!-- View 2: Weekly Schedule Browse -->
     <main id="view-plan" class="app-view" hidden>
-      <section class="plan-intro-card">
-        <div class="plan-intro-badge">100% 健身房方案 · 零瑜伽垫 · 零躺地</div>
-        <h2 class="plan-intro-title">四练三休 · 脊柱零压循环</h2>
-        <p class="plan-intro-desc">所有热身与正式动作均已在健身房跑步机、Precor 插销器械、龙门架与平凳上完成重构。点击任意一天即可直接切换跟练。</p>
-      </section>
+      <p class="view-hint">四练三休 · 健身房零躺地 · 点击进入当日</p>
       <section id="plan-cards-list" class="plan-cards-list"></section>
     </main>
 
@@ -197,31 +193,30 @@
           <button type="submit" class="sheet-close-btn" aria-label="关闭">✕</button>
         </form>
       </div>
-      <p class="sheet-subtitle">支持静力保持与组间休息，结束时自动轻音提示并震动提醒。</p>
       <div class="timer-presets-grid">
-        <button type="button" class="preset-tile" data-preset="30" data-label="半悬垂 / 平板 30 秒">
-          <span class="preset-val">30s</span>
-          <span class="preset-sub">半悬垂 / 平板</span>
+        <button type="button" class="preset-tile" data-preset="10" data-label="平凳平板分段 10 秒">
+          <span class="preset-val">10s</span>
+          <span class="preset-sub">平板分段</span>
         </button>
-        <button type="button" class="preset-tile" data-preset="45" data-label="站姿后伸 45 秒">
-          <span class="preset-val">45s</span>
-          <span class="preset-sub">后伸 / 核心</span>
+        <button type="button" class="preset-tile" data-preset="30" data-label="半悬垂解压 30 秒">
+          <span class="preset-val">30s</span>
+          <span class="preset-sub">半悬垂解压</span>
         </button>
         <button type="button" class="preset-tile" data-preset="60" data-label="组间休息 60 秒">
           <span class="preset-val">60s</span>
-          <span class="preset-sub">孤立组间休</span>
+          <span class="preset-sub">组间休</span>
         </button>
-        <button type="button" class="preset-tile" data-preset="75" data-label="超级组间休 75 秒">
+        <button type="button" class="preset-tile" data-preset="75" data-label="手臂超级组间休 75 秒">
           <span class="preset-val">75s</span>
-          <span class="preset-sub">手臂超级组</span>
+          <span class="preset-sub">手臂组休</span>
         </button>
-        <button type="button" class="preset-tile" data-preset="90" data-label="复合动作组间休 90 秒">
+        <button type="button" class="preset-tile" data-preset="90" data-label="大肌群组间休 90 秒">
           <span class="preset-val">90s</span>
-          <span class="preset-sub">大肌群组间休</span>
+          <span class="preset-sub">大肌群休</span>
         </button>
         <button type="button" class="preset-tile" data-preset="180" data-label="跑步机唤醒走 3 分钟">
           <span class="preset-val">3m</span>
-          <span class="preset-sub">跑步机唤醒</span>
+          <span class="preset-sub">唤醒走</span>
         </button>
       </div>
     </div>
@@ -256,8 +251,8 @@
   <dialog id="confirm-dialog" class="bottom-sheet-dialog" closedby="any" aria-labelledby="confirm-dialog-title">
     <div class="sheet-card">
       <div class="sheet-handle" aria-hidden="true"></div>
-      <h1 class="sheet-title" id="confirm-dialog-title">清空本日打卡记录？</h1>
-      <p class="sheet-subtitle" id="confirm-dialog-desc">仅重置本日的热身、组数与有氧打卡状态，你的器械重量设置会自动保留。</p>
+      <h1 class="sheet-title" id="confirm-dialog-title">清空本日打卡？</h1>
+      <p class="sheet-subtitle" id="confirm-dialog-desc">仅重置本日打卡状态，已保存的配重不受影响。</p>
       <form method="dialog" class="sheet-actions-row">
         <button value="cancel" class="sheet-btn secondary" autofocus>取消</button>
         <button value="confirm" class="sheet-btn danger">确认清空</button>
