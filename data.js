@@ -1,7 +1,7 @@
 // L4-L5 护腰 · 高血压安全版训练数据（保热耗 · 晚间解压版）
 
 window.WORKOUT_DATA = {
-  version: '2.2.0',
+  version: '2.2.1',
 
   // 每次训练前进场热身（约 8 分钟）
   warmupRoutine: [

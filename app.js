@@ -46,6 +46,8 @@
   let chimeUnlocked = false;
   let toastTimeout = null;
   let autoSyncTimer = null;
+  let swRegistration = null;
+  let swReloading = false;
   let mediaCacheStatus = { cached: 0, total: getAllUniqueVideos().length, caching: false };
 
   // --- Persistence & State Helpers ---
@@ -1116,11 +1118,11 @@
           </div>
         </article>
 
-        <!-- Offline Video Cache Manager -->
+        <!-- Offline Video Cache & App Update -->
         <article class="panel-card">
           <div class="panel-title">
-            <span>离线视频</span>
-            <span class="tabular" id="cache-count-label" style="font-size:12px;color:var(--volt)">${mediaCacheStatus.cached} / ${mediaCacheStatus.total}</span>
+            <span>离线视频与更新</span>
+            <span class="tabular" id="cache-count-label" style="font-size:12px;color:var(--volt)">${mediaCacheStatus.cached} / ${mediaCacheStatus.total} · v${DATA.version}</span>
           </div>
           <p class="panel-desc">缓存全部 ${mediaCacheStatus.total} 个视频（约 25 MB），无网可播。</p>
           <div class="cache-bar-track"><div class="cache-bar-fill" id="cache-bar-fill" style="width:${cachePct}%"></div></div>
@@ -1128,7 +1130,8 @@
             <button type="button" class="btn-pill volt" id="btn-precache-videos" data-action="precache-videos" ${mediaCacheStatus.caching ? 'disabled' : ''}>
               ${mediaCacheStatus.caching ? '⏳ 缓存中...' : '⬇ 缓存全部视频'}
             </button>
-            <button type="button" class="btn-pill danger" data-action="clear-video-cache">清理</button>
+            <button type="button" class="btn-pill" data-action="check-app-update">🔄 检查更新</button>
+            <button type="button" class="btn-pill danger" data-action="clear-video-cache">清理视频</button>
           </div>
         </article>
 
@@ -1577,9 +1580,20 @@
   // --- Service Worker & Offline Video Cache ---
   function registerServiceWorker() {
     if (!('serviceWorker' in navigator)) return;
+    const hadController = Boolean(navigator.serviceWorker.controller);
+
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadController && !swReloading) {
+        swReloading = true;
+        window.location.reload();
+      }
+    });
+
     navigator.serviceWorker
-      .register('./sw.js')
-      .then(() => {
+      .register('./sw.js', { updateViaCache: 'none' })
+      .then((reg) => {
+        swRegistration = reg;
+        reg.update().catch(() => {});
         navigator.serviceWorker.addEventListener('message', (event) => {
           const msg = event.data || {};
           if (msg.type === 'CACHE_STATUS') {
@@ -1597,6 +1611,20 @@
         queryMediaCacheStatus();
       })
       .catch(() => {});
+  }
+
+  async function forceCheckAppUpdate() {
+    showToast('正在检查最新版本...');
+    try {
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.filter((k) => k.includes('shell')).map((k) => caches.delete(k)));
+      }
+      if (swRegistration) {
+        await swRegistration.update();
+      }
+    } catch (_) {}
+    window.location.reload();
   }
 
   function postToSW(message) {
@@ -1622,7 +1650,7 @@
     const lbl = document.getElementById('cache-count-label');
     const bar = document.getElementById('cache-bar-fill');
     const btn = document.getElementById('btn-precache-videos');
-    if (lbl) lbl.textContent = `${mediaCacheStatus.cached} / ${mediaCacheStatus.total}`;
+    if (lbl) lbl.textContent = `${mediaCacheStatus.cached} / ${mediaCacheStatus.total} · v${DATA.version}`;
     if (bar) {
       const pct = mediaCacheStatus.total > 0 ? Math.round((mediaCacheStatus.cached / mediaCacheStatus.total) * 100) : 0;
       bar.style.width = `${pct}%`;
@@ -2009,6 +2037,8 @@
         mediaCacheStatus.caching = true;
         updateCacheUI();
         postToSW({ type: 'PRECACHE_VIDEOS', videos: getAllUniqueVideos() });
+      } else if (action === 'check-app-update') {
+        forceCheckAppUpdate();
       } else if (action === 'clear-video-cache') {
         postToSW({ type: 'CLEAR_MEDIA_CACHE', total: getAllUniqueVideos().length });
         showToast('已清理本地离线视频缓存');
@@ -2029,6 +2059,7 @@
         stopChimeAudio();
       } else {
         enforceAmbientAudioSession();
+        if (swRegistration) swRegistration.update().catch(() => {});
         if (timerInterval || document.getElementById('guided-dialog').open) {
           requestWakeLock();
         }

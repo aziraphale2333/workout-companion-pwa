@@ -1,12 +1,12 @@
-const SHELL_CACHE = 'fitness-plus-shell-v6';
+const SHELL_CACHE = 'fitness-plus-shell-v7';
 const MEDIA_CACHE = 'fitness-plus-media-v3';
 
 const SHELL_ASSETS = [
   './',
   './index.html',
-  './styles.css',
-  './data.js',
-  './app.js',
+  './styles.css?v=2.2.1',
+  './data.js?v=2.2.1',
+  './app.js?v=2.2.1',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -15,7 +15,15 @@ const SHELL_ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(SHELL_CACHE).then((cache) => cache.addAll(SHELL_ASSETS))
+    caches.open(SHELL_CACHE).then((cache) =>
+      Promise.all(
+        SHELL_ASSETS.map((asset) =>
+          fetch(new Request(asset, { cache: 'reload' }))
+            .then((resp) => (resp.ok ? cache.put(asset, resp) : null))
+            .catch(() => {})
+        )
+      )
+    )
   );
   self.skipWaiting();
 });
@@ -110,9 +118,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // App shell: network-first so updates land quickly, fallback to cache offline
+  // App shell: network-first bypassing HTTP max-age cache (revalidates via ETag), fallback to cache offline
   event.respondWith(
-    fetch(req)
+    fetch(new Request(req, { cache: 'no-cache' }))
       .then((resp) => {
         if (resp && resp.ok && resp.status === 200) {
           const clone = resp.clone();
