@@ -11,6 +11,7 @@
   let syncCfg = loadSyncCfg();
   let currentView = 'today'; // 'today' | 'plan' | 'progress'
   let currentDayIndex = new Date().getDay();
+  let lastActiveDateKey = getTodayDateKey();
   let currentPhase = 'all'; // 'all' | 'warmup' | 'lift' | 'cardio'
   let cardioDemoIndex = {};
 
@@ -51,10 +52,45 @@
   let mediaCacheStatus = { cached: 0, total: getAllUniqueVideos().length, caching: false };
 
   // --- Persistence & State Helpers ---
+  function formatDateKey(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function getCurrentWeekStartMs(now = new Date()) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    // Week runs Monday 00:00 -> Sunday 23:59:59 (matching DAY_ORDER = [1..6, 0])
+    const daysSinceMonday = (d.getDay() + 6) % 7;
+    d.setDate(d.getDate() - daysSinceMonday);
+    return d.getTime();
+  }
+
+  function pruneExpiredDone(targetState) {
+    if (!targetState || !targetState.done) return false;
+    const weekStart = getCurrentWeekStartMs();
+    let changed = false;
+    Object.keys(targetState.done).forEach((k) => {
+      const ts = targetState.done[k];
+      if (typeof ts !== 'number' || ts < weekStart) {
+        delete targetState.done[k];
+        changed = true;
+      }
+    });
+    const curWeekKey = formatDateKey(new Date(weekStart));
+    if (targetState.weekKey !== curWeekKey) {
+      targetState.weekKey = curWeekKey;
+      changed = true;
+    }
+    return changed;
+  }
+
   function defaultState() {
     return {
       version: 2,
       updatedAt: Date.now(),
+      weekKey: formatDateKey(new Date(getCurrentWeekStartMs())),
       weights: {},     // { [exId]: { value: number, updatedAt: number } }
       done: {},        // { [key]: number (timestamp) }
       completedDays: {} // { 'YYYY-MM-DD': dayIndex }
@@ -66,13 +102,20 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        return {
+        const loaded = {
           ...defaultState(),
           ...parsed,
           weights: parsed.weights || {},
           done: parsed.done || {},
           completedDays: parsed.completedDays || {}
         };
+        if (pruneExpiredDone(loaded)) {
+          loaded.updatedAt = Date.now();
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(loaded));
+          } catch (_) {}
+        }
+        return loaded;
       }
     } catch (_) {}
     return defaultState();
@@ -124,7 +167,8 @@
   }
 
   function isDone(key) {
-    return Boolean(state.done[key]);
+    const ts = state.done[key];
+    return typeof ts === 'number' && ts >= getCurrentWeekStartMs();
   }
 
   function setDone(key, done) {
@@ -138,11 +182,7 @@
   }
 
   function getTodayDateKey() {
-    const d = new Date();
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${y}-${m}-${day}`;
+    return formatDateKey(new Date());
   }
 
   function getDayByIndex(dIdx) {
@@ -1482,9 +1522,10 @@
       }
     });
 
-    // Merge done flags (keep entries from newer side; union if within same day)
+    // Merge done flags (keep entries from newer side; drop entries from previous weeks)
     const localNewer = (local.updatedAt || 0) >= (remote.updatedAt || 0);
     merged.done = localNewer ? { ...(remote.done || {}), ...(local.done || {}) } : { ...(local.done || {}), ...(remote.done || {}) };
+    pruneExpiredDone(merged);
     merged.completedDays = { ...(remote.completedDays || {}), ...(local.completedDays || {}) };
     return merged;
   }
@@ -2143,7 +2184,7 @@
       });
     }
 
-    // Re-acquire Wake Lock, keep audio session ambient, and pause media on visibility change
+    // Re-acquire Wake Lock, auto-rollover day/week, keep audio session ambient, and pause media on visibility change
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         pauseAllVideos(null);
@@ -2151,8 +2192,24 @@
       } else {
         enforceAmbientAudioSession();
         if (swRegistration) swRegistration.update().catch(() => {});
-        if (timerInterval || document.getElementById('guided-dialog').open) {
+        const guidedOpen = document.getElementById('guided-dialog').open;
+        if (timerInterval || guidedOpen) {
           requestWakeLock();
+        }
+        const pruned = pruneExpiredDone(state);
+        const todayKey = getTodayDateKey();
+        const dayChanged = todayKey !== lastActiveDateKey;
+        if (dayChanged) {
+          lastActiveDateKey = todayKey;
+          if (!guidedOpen) {
+            currentDayIndex = new Date().getDay();
+          }
+        }
+        if (pruned) {
+          saveState(true);
+        }
+        if ((pruned || dayChanged) && !guidedOpen) {
+          renderAllViews();
         }
       }
     });
