@@ -33,6 +33,9 @@
 *::after {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 html {
@@ -42,6 +45,8 @@ html {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+  -webkit-text-size-adjust: 100%;
+  touch-action: manipulation;
 }
 
 body {
@@ -51,6 +56,21 @@ body {
   min-height: 100dvh;
   padding-top: var(--safe-top);
   padding-bottom: calc(var(--nav-height) + var(--safe-bottom) + 92px);
+}
+
+input,
+textarea,
+[contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
+img,
+svg,
+a,
+button {
+  -webkit-user-drag: none;
 }
 
 button,
@@ -763,7 +783,7 @@ textarea:focus-visible {
 }
 
 .metric-value {
-  font-size: 14.5px;
+  font-size: clamp(13px, 3.6vw, 14.5px);
   font-weight: 800;
   color: var(--volt);
   margin-top: 2px;
@@ -1723,6 +1743,34 @@ dialog::backdrop {
   opacity: 0.4;
 }
 
+/* Centered / Keyboard-Safe Floating Modal (Weight Editor) */
+.center-modal-dialog {
+  position: fixed;
+  top: clamp(calc(var(--safe-top) + 16px), 18dvh, 160px);
+  left: 0;
+  right: 0;
+  bottom: auto;
+  width: min(calc(100vw - 28px), 420px);
+  margin: 0 auto;
+  @media (prefers-reduced-motion: no-preference) {
+    transition: top 0.14s ease-out;
+  }
+}
+
+.center-modal-dialog[open] {
+  display: block;
+}
+
+.modal-card {
+  border-radius: 26px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  padding: 18px 18px 20px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72);
+  max-height: calc(100dvh - var(--safe-top) - 32px);
+  overflow-y: auto;
+}
+
 /* Bottom Sheet Modals */
 .bottom-sheet-dialog {
   width: min(100vw, 480px);
@@ -1770,14 +1818,17 @@ dialog::backdrop {
 }
 
 .sheet-close-btn {
-  width: 30px;
-  height: 30px;
+  width: 34px;
+  height: 34px;
   border-radius: 99px;
   border: none;
   background: var(--surface-3);
   color: var(--text-1);
   font-size: 14px;
   font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .timer-presets-grid {
@@ -1828,13 +1879,15 @@ dialog::backdrop {
 
 .weight-big-step {
   height: 44px;
-  padding: 0 10px;
+  min-width: 40px;
+  padding: 0 9px;
   border-radius: 12px;
   border: 1px solid var(--border-strong);
   background: var(--surface-3);
   color: var(--text-1);
   font-size: 13px;
   font-weight: 700;
+  flex-shrink: 0;
 }
 
 .weight-number-input {

@@ -13,7 +13,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=2.2.1">
+  <link rel="stylesheet" href="styles.css?v=2.2.2">
 </head>
 <body>
 
@@ -223,9 +223,8 @@
   </dialog>
 
   <!-- Native Modal 3: Weight Fine-Tune Dialog -->
-  <dialog id="weight-dialog" class="bottom-sheet-dialog" closedby="any" aria-labelledby="weight-dialog-title">
-    <div class="sheet-card">
-      <div class="sheet-handle" aria-hidden="true"></div>
+  <dialog id="weight-dialog" class="center-modal-dialog" closedby="any" aria-labelledby="weight-dialog-title">
+    <div class="modal-card">
       <div class="sheet-header">
         <h1 class="sheet-title" id="weight-dialog-title">调整器械重量</h1>
         <form method="dialog">
@@ -236,7 +235,7 @@
       <div class="weight-input-row">
         <button type="button" class="weight-big-step" id="wd-minus-5">-5</button>
         <button type="button" class="weight-big-step" id="wd-minus-1">-1.25</button>
-        <input type="number" id="wd-input" class="weight-number-input" step="0.5" min="0" max="200" inputmode="decimal" aria-label="重量（公斤）">
+        <input type="number" id="wd-input" class="weight-number-input" step="0.5" min="0" max="200" inputmode="decimal" autocomplete="off" enterkeyhint="done" aria-label="重量（公斤）">
         <button type="button" class="weight-big-step" id="wd-plus-1">+1.25</button>
         <button type="button" class="weight-big-step" id="wd-plus-5">+5</button>
       </div>
@@ -263,7 +262,7 @@
   <!-- Toast Feedback -->
   <div class="toast-banner" id="toast-banner" role="status" aria-live="polite" hidden></div>
 
-  <script src="data.js?v=2.2.1"></script>
-  <script src="app.js?v=2.2.1"></script>
+  <script src="data.js?v=2.2.2"></script>
+  <script src="app.js?v=2.2.2"></script>
 </body>
 </html>

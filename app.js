@@ -815,6 +815,8 @@
           const key = `${currentDayIndex}_${w.id}`;
           const done = isDone(key);
           const numStr = `热身 0${idx + 1}`;
+          const hasWeight = typeof w.defaultWeight === 'number';
+          const wVal = hasWeight ? getWeight(w.id, w.defaultWeight) : null;
           return `
             <article class="exercise-card ${done ? 'all-done' : ''}" data-card-key="${key}">
               ${renderMediaStage(w.video, 'warmup', numStr, w.badge, w.ytUrl, null, idx, null)}
@@ -826,6 +828,26 @@
                   </div>
                   <span class="rest-chip">${w.badge}</span>
                 </div>
+                ${
+                  hasWeight
+                    ? `
+                  <div class="metrics-grid">
+                    <div class="metric-box">
+                      <span class="metric-label">组次</span>
+                      <span class="metric-value">${w.badge}</span>
+                    </div>
+                    <div class="metric-box">
+                      <span class="metric-label">配重</span>
+                      <div class="weight-stepper">
+                        <button type="button" class="step-circle-btn" data-action="step-weight" data-ex="${w.id}" data-fallback="${w.defaultWeight}" data-delta="-2.5" aria-label="减重 2.5 公斤">−</button>
+                        <button type="button" class="weight-val-btn" id="wval_${w.id}" data-action="open-weight-modal" data-ex="${w.id}" data-name="${w.name}" data-fallback="${w.defaultWeight}">${formatWeight(wVal)}</button>
+                        <button type="button" class="step-circle-btn" data-action="step-weight" data-ex="${w.id}" data-fallback="${w.defaultWeight}" data-delta="2.5" aria-label="增重 2.5 公斤">+</button>
+                      </div>
+                    </div>
+                  </div>
+                `
+                    : ''
+                }
                 <div class="cues-box">
                   <div class="cue-item"><span class="cue-tag setup">站位</span><span>${w.setup}</span></div>
                   <div class="cue-item"><span class="cue-tag exec">做法</span><span>${w.exec}</span></div>
@@ -1277,13 +1299,35 @@
     if (item.kind === 'warmup') {
       const w = item.data;
       const done = isDone(item.key);
+      const hasWeight = typeof w.defaultWeight === 'number';
+      const wVal = hasWeight ? getWeight(w.id, w.defaultWeight) : null;
       videoSrc = w.video;
       title = w.name;
       sub = `${w.machine} · ${w.badge}`;
       ytUrl = w.ytUrl;
       cues = { setup: w.setup, exec: w.exec, safe: w.safe };
       controlsHtml = `
-        <div class="action-pair-row" style="margin-top:14px">
+        ${
+          hasWeight
+            ? `
+          <div class="metrics-grid" style="margin-top:14px">
+            <div class="metric-box">
+              <span class="metric-label">组次</span>
+              <span class="metric-value">${w.badge}</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">配重</span>
+              <div class="weight-stepper">
+                <button type="button" class="step-circle-btn" data-action="step-weight" data-ex="${w.id}" data-fallback="${w.defaultWeight}" data-delta="-2.5" aria-label="减重 2.5 公斤">−</button>
+                <button type="button" class="weight-val-btn" id="gwval_${w.id}" data-action="open-weight-modal" data-ex="${w.id}" data-name="${w.name}" data-fallback="${w.defaultWeight}">${formatWeight(wVal)}</button>
+                <button type="button" class="step-circle-btn" data-action="step-weight" data-ex="${w.id}" data-fallback="${w.defaultWeight}" data-delta="2.5" aria-label="增重 2.5 公斤">+</button>
+              </div>
+            </div>
+          </div>
+        `
+            : ''
+        }
+        <div class="action-pair-row" style="margin-top:${hasWeight ? '10px' : '14px'}">
           <button type="button" class="btn-action-timer" data-action="start-timer" data-sec="${w.timerSec}" data-label="${w.name}">
             ⏱ 倒计时 ${w.timerSec >= 120 ? Math.round(w.timerSec / 60) + 'm' : w.timerSec + 's'}
           </button>
@@ -1321,9 +1365,9 @@
           <div class="metric-box">
             <span class="metric-label">配重</span>
             <div class="weight-stepper">
-              <button type="button" class="step-circle-btn" data-action="step-weight" data-ex="${ex.id}" data-fallback="${ex.defaultWeight}" data-delta="-2.5">−</button>
+              <button type="button" class="step-circle-btn" data-action="step-weight" data-ex="${ex.id}" data-fallback="${ex.defaultWeight}" data-delta="-2.5" aria-label="减重 2.5 公斤">−</button>
               <button type="button" class="weight-val-btn" id="gwval_${ex.id}" data-action="open-weight-modal" data-ex="${ex.id}" data-name="${ex.name}" data-fallback="${ex.defaultWeight}">${formatWeight(wVal)}</button>
-              <button type="button" class="step-circle-btn" data-action="step-weight" data-ex="${ex.id}" data-fallback="${ex.defaultWeight}" data-delta="2.5">+</button>
+              <button type="button" class="step-circle-btn" data-action="step-weight" data-ex="${ex.id}" data-fallback="${ex.defaultWeight}" data-delta="2.5" aria-label="增重 2.5 公斤">+</button>
             </div>
           </div>
         </div>
@@ -1838,9 +1882,34 @@
       confirmDialog.returnValue = '';
     });
 
-    // Weight Fine-Tune Modal
+    // Weight Fine-Tune Modal (keyboard-safe visualViewport positioning for iOS Safari / PWA)
     const wDialog = document.getElementById('weight-dialog');
     const wInput = document.getElementById('wd-input');
+    const syncWeightDialogPosition = () => {
+      if (!wDialog || !wDialog.open) return;
+      const vv = window.visualViewport;
+      const safeTop = parseFloat(getComputedStyle(document.body).paddingTop) || 0;
+      const vh = vv ? vv.height : window.innerHeight;
+      const vTop = vv ? vv.offsetTop : 0;
+      const dialogH = wDialog.getBoundingClientRect().height || 220;
+      const minTop = vTop + safeTop + 12;
+      const maxTop = Math.max(minTop, vTop + vh - dialogH - 12);
+      const idealTop = vTop + Math.max(safeTop + 16, (vh - dialogH) * 0.36);
+      const finalTop = Math.max(minTop, Math.min(idealTop, maxTop));
+      wDialog.style.top = `${Math.round(finalTop)}px`;
+    };
+    const saveWeightDialog = () => {
+      if (editingWeightEx) {
+        const val = setWeight(editingWeightEx.id, parseFloat(wInput.value) || 0);
+        const mainEl = document.getElementById(`wval_${editingWeightEx.id}`);
+        if (mainEl) mainEl.textContent = formatWeight(val);
+        const guidedEl = document.getElementById(`gwval_${editingWeightEx.id}`);
+        if (guidedEl) guidedEl.textContent = formatWeight(val);
+        showToast(`已保存重量：${formatWeight(val)}`);
+      }
+      wInput.blur();
+      wDialog.close();
+    };
     const bumpInput = (delta) => {
       const cur = parseFloat(wInput.value) || 0;
       wInput.value = String(Math.max(0, Math.round((cur + delta) * 100) / 100));
@@ -1852,19 +1921,40 @@
     document.getElementById('wd-bodyweight').addEventListener('click', () => {
       wInput.value = '0';
     });
-    document.getElementById('wd-save').addEventListener('click', () => {
-      if (editingWeightEx) {
-        const val = setWeight(editingWeightEx.id, parseFloat(wInput.value) || 0);
-        const mainEl = document.getElementById(`wval_${editingWeightEx.id}`);
-        if (mainEl) mainEl.textContent = formatWeight(val);
-        const guidedEl = document.getElementById(`gwval_${editingWeightEx.id}`);
-        if (guidedEl) guidedEl.textContent = formatWeight(val);
-        showToast(`已保存重量：${formatWeight(val)}`);
+    document.getElementById('wd-save').addEventListener('click', saveWeightDialog);
+    wInput.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        saveWeightDialog();
       }
-      wDialog.close();
     });
+    wInput.addEventListener('focus', () => {
+      syncWeightDialogPosition();
+      setTimeout(syncWeightDialogPosition, 120);
+      setTimeout(syncWeightDialogPosition, 350);
+    });
+    wInput.addEventListener('blur', () => {
+      setTimeout(syncWeightDialogPosition, 120);
+    });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', syncWeightDialogPosition);
+      window.visualViewport.addEventListener('scroll', syncWeightDialogPosition);
+    }
+    window.addEventListener('resize', syncWeightDialogPosition);
     wDialog.addEventListener('close', () => {
+      wInput.blur();
+      wDialog.style.top = '';
       wDialog.returnValue = '';
+    });
+
+    // Native app feel: block text selection & long-press callout outside editable fields
+    const isEditableTarget = (el) =>
+      Boolean(el && el.closest && el.closest('input, textarea, [contenteditable="true"]'));
+    document.addEventListener('selectstart', (ev) => {
+      if (!isEditableTarget(ev.target)) ev.preventDefault();
+    });
+    document.addEventListener('contextmenu', (ev) => {
+      if (!isEditableTarget(ev.target)) ev.preventDefault();
     });
 
     // Document-wide click delegation for dynamic content
@@ -1945,7 +2035,8 @@
         editingWeightEx = { id: exId, name: actEl.dataset.name };
         document.getElementById('weight-dialog-exname').textContent = actEl.dataset.name;
         document.getElementById('wd-input').value = String(getWeight(exId, fb));
-        document.getElementById('weight-dialog').showModal();
+        wDialog.showModal();
+        requestAnimationFrame(syncWeightDialogPosition);
       } else if (action === 'toggle-set') {
         hapticTap();
         const key = actEl.dataset.key;

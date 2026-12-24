@@ -1,7 +1,7 @@
 // L4-L5 护腰 · 高血压安全版训练数据（保热耗 · 晚间解压版）
 
 window.WORKOUT_DATA = {
-  version: '2.2.1',
+  version: '2.2.2',
 
   // 每次训练前进场热身（约 8 分钟）
   warmupRoutine: [
@@ -55,6 +55,7 @@ window.WORKOUT_DATA = {
       machine: 'Precor Dual Adjustable Pulley',
       badge: '2 组 × 每侧 6 次',
       timerSec: 30,
+      defaultWeight: 5,
       video: 'videos/wu-pallof.mp4',
       ytUrl: 'https://www.youtube.com/watch?v=-0N2xTi69t8',
       setup: '滑轮调至胸口高度、装单手握把、插最轻 1–2 片；侧对龙门架微屈膝站稳。',
