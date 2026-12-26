@@ -1,12 +1,12 @@
-const SHELL_CACHE = 'fitness-plus-shell-v9';
+const SHELL_CACHE = 'fitness-plus-shell-v10';
 const MEDIA_CACHE = 'fitness-plus-media-v3';
 
 const SHELL_ASSETS = [
   './',
   './index.html',
-  './styles.css?v=2.2.3',
-  './data.js?v=2.2.3',
-  './app.js?v=2.2.3',
+  './styles.css?v=2.2.4',
+  './data.js?v=2.2.4',
+  './app.js?v=2.2.4',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',

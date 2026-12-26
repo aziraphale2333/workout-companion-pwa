@@ -811,6 +811,55 @@
     `;
   }
 
+  function renderExerciseMetrics(ex, idPrefix, topMargin) {
+    const marginStyle = topMargin ? ` style="margin-top:${topMargin}"` : '';
+    if (Array.isArray(ex.weightSlots) && ex.weightSlots.length > 0) {
+      return `
+        <div class="metrics-stack"${marginStyle}>
+          <div class="metric-box metric-inline">
+            <span class="metric-label">组次</span>
+            <span class="metric-value">${ex.sets} 组 × ${ex.reps}</span>
+          </div>
+          <div class="metrics-grid cols-equal">
+            ${ex.weightSlots
+              .map((slot) => {
+                const val = getWeight(slot.id, slot.defaultWeight);
+                const modalName = `${ex.name} · ${slot.label}`;
+                return `
+                  <div class="metric-box">
+                    <span class="metric-label">${slot.label}配重</span>
+                    <div class="weight-stepper">
+                      <button type="button" class="step-circle-btn" data-action="step-weight" data-ex="${slot.id}" data-fallback="${slot.defaultWeight}" data-delta="-2.5" aria-label="${slot.label}减重 2.5 公斤">−</button>
+                      <button type="button" class="weight-val-btn" id="${idPrefix}_${slot.id}" data-action="open-weight-modal" data-ex="${slot.id}" data-name="${modalName}" data-fallback="${slot.defaultWeight}">${formatWeight(val)}</button>
+                      <button type="button" class="step-circle-btn" data-action="step-weight" data-ex="${slot.id}" data-fallback="${slot.defaultWeight}" data-delta="2.5" aria-label="${slot.label}增重 2.5 公斤">+</button>
+                    </div>
+                  </div>
+                `;
+              })
+              .join('')}
+          </div>
+        </div>
+      `;
+    }
+    const wVal = getWeight(ex.id, ex.defaultWeight);
+    return `
+      <div class="metrics-grid"${marginStyle}>
+        <div class="metric-box">
+          <span class="metric-label">组次</span>
+          <span class="metric-value">${ex.sets} 组 × ${ex.reps}</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">配重</span>
+          <div class="weight-stepper">
+            <button type="button" class="step-circle-btn" data-action="step-weight" data-ex="${ex.id}" data-fallback="${ex.defaultWeight}" data-delta="-2.5" aria-label="减重 2.5 公斤">−</button>
+            <button type="button" class="weight-val-btn" id="${idPrefix}_${ex.id}" data-action="open-weight-modal" data-ex="${ex.id}" data-name="${ex.name}" data-fallback="${ex.defaultWeight}">${formatWeight(wVal)}</button>
+            <button type="button" class="step-circle-btn" data-action="step-weight" data-ex="${ex.id}" data-fallback="${ex.defaultWeight}" data-delta="2.5" aria-label="增重 2.5 公斤">+</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   function renderWorkoutStream() {
     const day = getDayByIndex(currentDayIndex);
     const segWrap = document.getElementById('phase-segment-wrap');
@@ -916,7 +965,6 @@
       const baseStep = DATA.warmupRoutine.length;
       html += day.exercises
         .map((ex, idx) => {
-          const wVal = getWeight(ex.id, ex.defaultWeight);
           let doneSets = 0;
           let setButtons = '';
           for (let s = 1; s <= ex.sets; s++) {
@@ -945,20 +993,7 @@
                   <span class="rest-chip">休 ${ex.restSec}s</span>
                 </div>
 
-                <div class="metrics-grid">
-                  <div class="metric-box">
-                    <span class="metric-label">组次</span>
-                    <span class="metric-value">${ex.sets} 组 × ${ex.reps}</span>
-                  </div>
-                  <div class="metric-box">
-                    <span class="metric-label">配重</span>
-                    <div class="weight-stepper">
-                      <button type="button" class="step-circle-btn" data-action="step-weight" data-ex="${ex.id}" data-fallback="${ex.defaultWeight}" data-delta="-2.5" aria-label="减重 2.5 公斤">−</button>
-                      <button type="button" class="weight-val-btn" id="wval_${ex.id}" data-action="open-weight-modal" data-ex="${ex.id}" data-name="${ex.name}" data-fallback="${ex.defaultWeight}">${formatWeight(wVal)}</button>
-                      <button type="button" class="step-circle-btn" data-action="step-weight" data-ex="${ex.id}" data-fallback="${ex.defaultWeight}" data-delta="2.5" aria-label="增重 2.5 公斤">+</button>
-                    </div>
-                  </div>
-                </div>
+                ${renderExerciseMetrics(ex, 'wval', null)}
 
                 ${
                   ex.holdSec
@@ -1378,7 +1413,6 @@
       `;
     } else if (item.kind === 'lift') {
       const ex = item.data;
-      const wVal = getWeight(ex.id, ex.defaultWeight);
       videoSrc = ex.video;
       title = ex.name;
       sub = `${ex.en} · ${ex.target}`;
@@ -1397,20 +1431,7 @@
         `;
       }
       controlsHtml = `
-        <div class="metrics-grid" style="margin-top:14px">
-          <div class="metric-box">
-            <span class="metric-label">组次</span>
-            <span class="metric-value">${ex.sets} 组 × ${ex.reps}</span>
-          </div>
-          <div class="metric-box">
-            <span class="metric-label">配重</span>
-            <div class="weight-stepper">
-              <button type="button" class="step-circle-btn" data-action="step-weight" data-ex="${ex.id}" data-fallback="${ex.defaultWeight}" data-delta="-2.5" aria-label="减重 2.5 公斤">−</button>
-              <button type="button" class="weight-val-btn" id="gwval_${ex.id}" data-action="open-weight-modal" data-ex="${ex.id}" data-name="${ex.name}" data-fallback="${ex.defaultWeight}">${formatWeight(wVal)}</button>
-              <button type="button" class="step-circle-btn" data-action="step-weight" data-ex="${ex.id}" data-fallback="${ex.defaultWeight}" data-delta="2.5" aria-label="增重 2.5 公斤">+</button>
-            </div>
-          </div>
-        </div>
+        ${renderExerciseMetrics(ex, 'gwval', '14px')}
         ${
           ex.holdSec
             ? `<button type="button" class="btn-action-timer" style="width:100%;margin-top:10px" data-action="start-timer" data-sec="${ex.holdSec}" data-label="${ex.name} · ${ex.holdSec} 秒分段">⏱ ${ex.holdSec} 秒分段倒计时</button>`

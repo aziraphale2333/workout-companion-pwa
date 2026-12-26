@@ -759,11 +759,26 @@ textarea:focus-visible {
 }
 
 /* Metric + Weight Stepper Bar */
+.metrics-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.metrics-stack .metrics-grid {
+  margin-top: 0;
+}
+
 .metrics-grid {
   display: grid;
   grid-template-columns: 1fr 1.15fr;
   gap: 8px;
   margin-top: 12px;
+}
+
+.metrics-grid.cols-equal {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .metric-box {
@@ -774,6 +789,18 @@ textarea:focus-visible {
   display: flex;
   flex-direction: column;
   justify-content: center;
+  min-width: 0;
+}
+
+.metric-box.metric-inline {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+}
+
+.metric-box.metric-inline .metric-value {
+  margin-top: 0;
 }
 
 .metric-label {
@@ -812,6 +839,7 @@ textarea:focus-visible {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 }
 
 .step-circle-btn:active {

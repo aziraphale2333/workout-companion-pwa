@@ -1,7 +1,7 @@
 // L4-L5 护腰 · 高血压安全版训练数据（保热耗 · 晚间解压版）
 
 window.WORKOUT_DATA = {
-  version: '2.2.3',
+  version: '2.2.4',
 
   // 每次训练前进场热身（约 8 分钟）
   warmupRoutine: [
@@ -517,6 +517,10 @@ window.WORKOUT_DATA = {
           reps: '12+12 次',
           restSec: 75,
           defaultWeight: 15,
+          weightSlots: [
+            { id: 'd4-e5', label: '二头弯举', defaultWeight: 15 },
+            { id: 'd4-e5-tri', label: '三头臂屈伸', defaultWeight: 15 }
+          ],
           video: 'videos/d4-e5.mp4',
           ytUrl: 'https://www.youtube.com/watch?v=rdF7anjuSW0',
           setup: '同一台坐姿插销机：先弯举档 12 次，拉黄销切三头臂屈伸档连做 12 次。',
